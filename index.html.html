@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auto Legal Docs Pro — 개인회생·개인파산 문서 중심 자동화 시스템</title>
+<style>
+  :root {
+    --navy-950: #0b1324;
+    --navy-900: #111c35;
+    --navy-800: #1a294a;
+    --navy-700: #243863;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --bg-app: #f1f5f9;
+    --bg-panel: #ffffff;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --ok: #15803d;
+    --ok-bg: #f0fdf4;
+    --sidebar-w: 224px;
+    --topbar-h: 54px;
+    --bottombar-h: 54px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    color: var(--text-main); background: var(--bg-app); font-size: 13.5px;
+  }
+
+  /* App Shell */
+  .app-shell { display: flex; height: 100vh; width: 100vw; }
+
+  /* Fixed Left Sidebar */
+  .sidebar {
+    width: var(--sidebar-w); min-width: var(--sidebar-w);
+    background: var(--navy-950); color: #e2e8f0;
+    display: flex; flex-direction: column; border-right: 1px solid var(--navy-800);
+    user-select: none;
+  }
+  .brand {
+    padding: 16px 16px 14px; border-bottom: 1px solid var(--navy-800);
+  }
+  .brand-title {
+    font-size: 15px; font-weight: 800; letter-spacing: -0.3px; color: #fff;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .brand-badge {
+    font-size: 10px; background: var(--accent); color: #fff;
+    padding: 2px 6px; border-radius: 4px; font-weight: 700;
+  }
+  .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+
+  .sidebar-case-box {
+    margin: 10px 12px; padding: 10px; background: var(--navy-900);
+    border: 1px solid var(--navy-700); border-radius: 6px;
+  }
+  .sidebar-case-label { font-size: 10.5px; color: #94a3b8; margin-bottom: 4px; }
+  .sidebar-case-name { font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-case-meta { font-size: 11px; color: #93c5fd; margin-top: 2px; }
+
+  .nav-list { flex: 1; padding: 6px 10px; overflow-y: auto; }
+  .nav-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px; margin-bottom: 3px; border-radius: 6px;
+    cursor: pointer; font-size: 13px; color: #cbd5e1; transition: 0.12s;
+  }
+  .nav-item:hover { background: var(--navy-800); color: #fff; }
+  .nav-item.active { background: var(--accent); color: #fff; font-weight: 700; }
+  .nav-pill {
+    font-size: 10.5px; padding: 1px 6px; border-radius: 10px;
+    background: rgba(255,255,255,0.14); color: #fff;
+  }
+
+  .sidebar-footer {
+    padding: 10px 12px; border-top: 1px solid var(--navy-800);
+    font-size: 11px; color: #94a3b8; line-height: 1.45;
+  }
+
+  /* Main Area */
+  .main-area {
+    flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh;
+  }
+
+  /* Top Bar */
+  .topbar {
+    height: var(--topbar-h); min-height: var(--topbar-h);
+    background: #fff; border-bottom: 1px solid var(--border);
+    padding: 0 18px; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 600;
+    background: #f1f5f9; border: 1px solid var(--border); color: var(--text-main);
+  }
+  .chip.proc-rehab { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .chip.proc-bankrupt { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
+  .chip.save-dirty { background: var(--warn-bg); border-color: #fde68a; color: var(--warn); }
+  .chip.save-clean { background: var(--ok-bg); border-color: #bbf7d0; color: var(--ok); }
+
+  .stepper { display: flex; align-items: center; gap: 4px; }
+  .step-pill {
+    padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border-light); background: #f8fafc; color: var(--text-muted);
+    cursor: pointer; transition: 0.12s;
+  }
+  .step-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .step-pill.active { background: var(--navy-900); color: #fff; border-color: var(--navy-900); }
+  .step-pill.done { border-color: #93c5fd; color: #1d4ed8; background: #eff6ff; }
+
+  /* Two-Page Spread Workspace */
+  .spread-container {
+    flex: 1; display: flex; min-height: 0; position: relative;
+    background: #e2e8f0; padding: 10px; gap: 0;
+  }
+  .page-pane {
+    background: var(--bg-panel); border: 1px solid var(--border);
+    display: flex; flex-direction: column; min-width: 260px; min-height: 0;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+  .page-left { width: 50%; border-radius: 8px 2px 2px 8px; }
+  .page-right { flex: 1; border-radius: 2px 8px 8px 2px; }
+  .spread-flip-anim .page-pane { opacity: 0.86; transform: translateX(3px); }
+
+  .splitter {
+    width: 10px; cursor: col-resize; display: flex; align-items: center; justify-content: center;
+    user-select: none;
+  }
+  .splitter::after {
+    content: ""; width: 3px; height: 44px; border-radius: 2px; background: #94a3b8;
+  }
+  .splitter:hover::after { background: var(--accent); }
+
+  .pane-header {
+    padding: 11px 16px; border-bottom: 1px solid var(--border-light);
+    background: #f8fafc; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+  }
+  .pane-title { font-size: 14px; font-weight: 700; color: var(--navy-900); }
+  .pane-sub { font-size: 11.5px; color: var(--text-muted); }
+  .pane-body {
+    flex: 1; overflow-y: auto; padding: 14px 16px; min-height: 0;
+  }
+
+  /* Bottom Bar */
+  .bottombar {
+    height: var(--bottombar-h); min-height: var(--bottombar-h);
+    background: #fff; border-top: 1px solid var(--border);
+    padding: 0 18px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* Buttons & Inputs */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 6px 12px; border-radius: 5px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid var(--border); background: #fff; color: var(--text-main);
+    cursor: pointer; transition: 0.12s; white-space: nowrap;
+  }
+  .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-navy { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+  .btn-navy:hover { background: var(--navy-800); }
+  .btn-danger { background: #fff; border-color: #fca5a5; color: var(--danger); }
+  .btn-danger:hover { background: var(--danger-bg); }
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    width: 100%; padding: 6px 9px; border: 1px solid var(--border);
+    border-radius: 5px; font-size: 12.5px; font-family: inherit; color: var(--text-main);
+    background: #fff;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.14);
+  }
+
+  /* Tables & Badges */
+  table.grid-table {
+    width: 100%; border-collapse: collapse; font-size: 12.5px;
+  }
+  table.grid-table th, table.grid-table td {
+    border: 1px solid var(--border-light); padding: 7px 8px; text-align: left; vertical-align: top;
+  }
+  table.grid-table th {
+    background: #f1f5f9; font-weight: 700; color: var(--navy-900); position: sticky; top: 0; z-index: 1;
+  }
+  table.grid-table tr:hover td { background: #f8fafc; }
+
+  .badge {
+    display: inline-block; padding: 2px 6px; border-radius: 4px;
+    font-size: 11px; font-weight: 700;
+  }
+  .st-missing { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+  .st-extracted { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .st-manual { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+  .st-verified { background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; }
+  .st-conflict { background: #fef2f2; color: #b91c1c; border: 1px solid #f87171; }
+  .st-na { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .st-review { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+  .st-unavail { background: #f1f5f9; color: #64748b; border: 1px dashed #94a3b8; }
+
+  .red-text { color: var(--danger) !important; font-weight: 700; }
+
+  /* Tabs */
+  .tab-bar { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 12px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 6px 11px; border: 1px solid transparent; border-bottom: none;
+    border-radius: 5px 5px 0 0; background: #f1f5f9; color: var(--text-muted);
+    cursor: pointer; font-size: 12px; font-weight: 600;
+  }
+  .tab-btn.active { background: #fff; color: var(--navy-900); border-color: var(--border); margin-bottom: -1px; }
+
+  /* Cards & Lists */
+  .card {
+    border: 1px solid var(--border-light); border-radius: 6px; padding: 11px 12px;
+    margin-bottom: 10px; background: #fff;
+  }
+  .card-selected { border-color: var(--accent); background: #f8fbff; }
+  .dropzone {
+    border: 2px dashed #94a3b8; border-radius: 8px; padding: 18px; text-align: center;
+    background: #f8fafc; cursor: pointer; transition: 0.15s; margin-bottom: 12px;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: #eff6ff; }
+
+  /* Source Viewer Highlight */
+  .source-box {
+    border: 1px solid var(--border); background: #f8fafc; border-radius: 6px;
+    padding: 10px; font-family: "Consolas", "Malgun Gothic", monospace; font-size: 12px;
+    white-space: pre-wrap; line-height: 1.55; max-height: 330px; overflow-y: auto;
+  }
+  .source-line { padding: 1px 4px; border-radius: 3px; }
+  .source-line.hl { background: #fef08a; border-left: 3px solid #dc2626; font-weight: 700; }
+
+  /* A4 Legal Document Paper */
+  .a4-viewport {
+    background: #64748b; padding: 16px; border-radius: 6px;
+    overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .a4-sheet {
+    width: 210mm; min-height: 297mm; background: #fff; color: #000;
+    padding: 18mm 16mm; box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+    font-family: "Batang", "Malgun Gothic", serif; font-size: 10.5pt; line-height: 1.55;
+    transform-origin: top center;
+  }
+  .a4-sheet h1 {
+    text-align: center; font-size: 16pt; letter-spacing: 3px;
+    margin: 0 0 14px; font-weight: 700;
+  }
+  .a4-sheet h2 { font-size: 11.5pt; margin: 14px 0 6px; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  .a4-sheet table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9.5pt; }
+  .a4-sheet th, .a4-sheet td { border: 1px solid #000; padding: 5px 6px; vertical-align: middle; }
+  .a4-sheet th { background: #f3f4f6; text-align: center; font-weight: 700; }
+  .a4-sheet .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .a4-sheet .center { text-align: center; }
+  .unknown-token {
+    color: #dc2626 !important; font-weight: 700; background: #fef2f2;
+    padding: 0 3px; border: 1px dashed #dc2626; border-radius: 2px;
+  }
+
+  /* Review Error Panel (Screen only, hidden in print) */
+  .review-panel {
+    margin-top: 14px; border: 2px solid var(--danger); border-radius: 6px;
+    background: var(--danger-bg); padding: 12px;
+  }
+  .review-panel-title {
+    color: var(--danger); font-weight: 800; font-size: 13.5px; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .review-item {
+    padding: 6px 8px; border-bottom: 1px solid var(--danger-border);
+    color: var(--danger); font-size: 12px; cursor: pointer;
+  }
+  .review-item:last-child { border-bottom: none; }
+  .review-item:hover { background: #fee2e2; }
+
+  /* Print Rules */
+  @media print {
+    @page { size: A4 portrait; margin: 14mm; }
+    body, html { background: #fff; overflow: visible; height: auto; }
+    .sidebar, .topbar, .bottombar, .page-left, .splitter, .pane-header, .no-print, .review-panel {
+      display: none !important;
+    }
+    .app-shell, .main-area, .spread-container, .page-right, .pane-body, .a4-viewport {
+      display: block !important; width: 100% !important; height: auto !important;
+      overflow: visible !important; padding: 0 !important; margin: 0 !important;
+      border: none !important; box-shadow: none !important; background: #fff !important;
+    }
+    .a4-sheet {
+      width: 100% !important; min-height: auto !important; padding: 0 !important;
+      box-shadow: none !important; transform: none !important; page-break-after: always;
+    }
+    .unknown-token { color: #dc2626 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Fixed Left Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">Auto Legal Docs <span class="brand-badge">PRO</span></div>
+      <div class="brand-sub">개인도산 문서 중심 자동화 시스템</div>
+    </div>
+    <div class="sidebar-case-box" id="sidebarCaseBox">
+      <div class="sidebar-case-label">현재 선택 사건</div>
+      <div class="sidebar-case-name" id="sbCaseTitle">-</div>
+      <div class="sidebar-case-meta" id="sbCaseMeta">-</div>
+    </div>
+    <nav class="nav-list" id="navList"></nav>
+    <div class="sidebar-footer">
+      기준편람: 회생위원 5판(24.12) · 개인파산관재인 4판(24.7)<br/>
+      로컬 전용 IndexedDB 저장 (외부 전송 없음)
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="chip" id="topCaseChip">사건: -</span>
+        <span class="chip" id="topProcChip">절차: -</span>
+        <span class="chip" id="topStepChip">단계: -</span>
+        <span class="chip save-clean" id="topSaveChip">저장됨</span>
+      </div>
+      <div class="stepper" id="topStepper"></div>
+    </header>
+
+    <main class="spread-container" id="spreadContainer">
+      <section class="page-pane page-left" id="leftPane">
+        <div class="pane-header" id="leftHeader"></div>
+        <div class="pane-body" id="leftBody"></div>
+      </section>
+      <div class="splitter" id="paneSplitter" title="드래그하여 좌우 폭 조절"></div>
+      <section class="page-pane page-right" id="rightPane">
+        <div class="pane-header" id="rightHeader"></div>
+        <div class="pane-body" id="rightBody"></div>
+      </section>
+    </main>
+
+    <footer class="bottombar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="btn" id="btnPrevStep" onclick="App.prevStep()">◀ 이전</button>
+        <span id="bottomStepLabel" style="font-weight:700;color:var(--navy-900);font-size:13px;">STEP 1 / 5</span>
+        <button class="btn btn-primary" id="btnNextStep" onclick="App.nextStep()">다음 ▶</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="btn btn-sm" onclick="App.saveCurrentCase(true)">현재 사건 저장</button>
+        <span style="font-size:11.5px;color:var(--text-muted);">※ 서류 선택 → 필요정보 역산 → 자료추출 → 보완 → 일괄생성</span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+ * 1. LEGAL RULES & CONFIGURABLE PARAMETERS (2024 편람 기준 · 수정 가능 분리)
+ * ============================================================================ */
+const LEGAL_RULES = {
+  ruleVersion: "2024-12-Manual-5th-Ed (수동 갱신 가능)",
+  jurisdictionDefault: "서울회생법원",
+  // 2024년 기준 중위소득 60% 참고표 (편람 제2편 제5장·[양식 8]/[양식 10] 참조, 매년 보건복지부 고시로 수정 가능)
+  medianIncome60ByFamilySize: {
+    1: 1337067,
+    2: 2209565,
+    3: 2828794,
+    4: 3437948,
+    5: 4017441,
+    6: 4571021
+  },
+  // 편람 [양식 10] 변제예정액표 작성요령 4항: 60개월 라이프니쯔 계수 53.6433 (3개월 적립 + 57개월 현가율)
+  leibnizFactor60m: 53.6433,
+  // 36개월 참고 계수 (3개월 적립 + 33개월 현가율 참고치 — 관할법원·인가일 기준 확인 필요)
+  leibnizFactor36m: 33.7815,
+  // 별제권 목적물 환가예상액 평가비율 (편람 [양식 3] 기재요령 3항: 시가의 70%)
+  securedLiquidationRatio: 0.70,
+  disclaimerNotice: "2024년 직무편람 기준이며 현행 기준 중위소득·소액임차인 최우선변제금 및 관할법원 실무준칙은 별도 확인이 필요합니다."
+};
+
+/* ============================================================================
+ * 2. DATA DICTIONARY (20개 통합 데이터 그룹 M01~M20 기반 핵심 필드 사전)
+ * ============================================================================ */
+const FIELD_DICTIONARY = {
+  // M01 사건
+  "M01_COURT": { id: "M01_COURT", group: "M01 사건", label: "관할법원", type: "text", unit: "", required: true, evidence: "관할 확인(주민등록등본·사업자등록증)", rule: "nonEmpty" },
+  "M01_CASE_NO": { id: "M01_CASE_NO", group: "M01 사건", label: "법원 사건번호", type: "text", unit: "", required: false, evidence: "사건배당통지서(신청 전 미입력 가능)", rule: "caseNo" },
+  "M01_FILING_DATE": { id: "M01_FILING_DATE", group: "M01 사건", label: "신청일(작성일)", type: "date", unit: "", required: true, evidence: "개시신청서 제출일자", rule: "date" },
+  "M01_AS_OF_DATE": { id: "M01_AS_OF_DATE", group: "M01 사건", label: "채권현재액 산정기준일", type: "date", unit: "", required: true, evidence: "부채증명서 발급기준일", rule: "date" },
+  "M01_BANKRUPTCY_DATE": { id: "M01_BANKRUPTCY_DATE", group: "M01 사건", label: "파산선고일시", type: "text", unit: "", required: true, evidence: "파산선고결정문", rule: "nonEmpty" },
+  "M01_FIRST_MEETING_DATE": { id: "M01_FIRST_MEETING_DATE", group: "M01 사건", label: "제1회 채권자집회·조사기일", type: "text", unit: "", required: false, evidence: "기일지정결정문", rule: "nonEmpty" },
+
+  // M02 인물·기관
+  "M02_DEBTOR_NAME": { id: "M02_DEBTOR_NAME", group: "M02 인물·기관", label: "채무자 성명", type: "text", unit: "", required: true, evidence: "주민등록초본·가족관계증명서", rule: "nonEmpty" },
+  "M02_DEBTOR_RRN": { id: "M02_DEBTOR_RRN", group: "M02 인물·기관", label: "채무자 주민등록번호", type: "text", unit: "", required: true, evidence: "주민등록초본(뒷자리 포함)", rule: "rrn" },
+  "M02_REG_ADDR": { id: "M02_REG_ADDR", group: "M02 인물·기관", label: "주민등록상 주소", type: "text", unit: "", required: true, evidence: "주민등록초본", rule: "nonEmpty" },
+  "M02_CURR_ADDR": { id: "M02_CURR_ADDR", group: "M02 인물·기관", label: "현주소(실거주지)", type: "text", unit: "", required: true, evidence: "임대차계약서·우편물 수령지", rule: "nonEmpty" },
+  "M02_PHONE": { id: "M02_PHONE", group: "M02 인물·기관", label: "휴대전화 번호", type: "text", unit: "", required: true, evidence: "통신사 가입확인·신청인 기재", rule: "phone" },
+  "M02_EMAIL": { id: "M02_EMAIL", group: "M02 인물·기관", label: "이메일 주소", type: "text", unit: "", required: false, evidence: "신청인 기재", rule: "nonEmpty" },
+
+  // M03 대리인·담당자
+  "M03_AGENT_NAME": { id: "M03_AGENT_NAME", group: "M03 대리인·담당자", label: "신청대리인 성명", type: "text", unit: "", required: false, evidence: "위임장(본인 신청 시 해당없음)", rule: "nonEmpty" },
+  "M03_AGENT_ADDR": { id: "M03_AGENT_ADDR", group: "M03 대리인·담당자", label: "대리인 사무실 주소·연락처", type: "text", unit: "", required: false, evidence: "위임장", rule: "nonEmpty" },
+  "M03_COMMISSIONER": { id: "M03_COMMISSIONER", group: "M03 대리인·담당자", label: "담당 회생위원", type: "text", unit: "", required: false, evidence: "회생위원 선임통지서", rule: "nonEmpty" },
+  "M03_TRUSTEE_NAME": { id: "M03_TRUSTEE_NAME", group: "M03 대리인·담당자", label: "파산관재인 성명·사무소", type: "text", unit: "", required: true, evidence: "파산관재인 선임증", rule: "nonEmpty" },
+
+  // M04 가족
+  "M04_FAMILY_SIZE": { id: "M04_FAMILY_SIZE", group: "M04 가족", label: "채무자 및 피부양자 총 인원", type: "number", unit: "명", required: true, evidence: "주민등록등본·가족관계증명서", rule: "positiveInt" },
+  "M04_FAMILY_DETAIL": { id: "M04_FAMILY_DETAIL", group: "M04 가족", label: "가족관계 및 부양 내역", type: "text", unit: "", required: false, evidence: "가족관계증명서·소득금액증명", rule: "nonEmpty" },
+  "M04_SPOUSE_HAS_ASSET": { id: "M04_SPOUSE_HAS_ASSET", group: "M04 가족", label: "배우자 유무 및 재산·소득 특이사항", type: "text", unit: "", required: false, evidence: "혼인관계증명서·배우자 재산자료", rule: "nonEmpty" },
+
+  // M05 주거·M12 임대차
+  "M05_HOUSING_TYPE": { id: "M05_HOUSING_TYPE", group: "M05 주거", label: "현재 주거형태 및 거주개시일", type: "text", unit: "", required: true, evidence: "임대차계약서·등기사항증명서", rule: "nonEmpty" },
+  "M12_LEASE_DEPOSIT": { id: "M12_LEASE_DEPOSIT", group: "M12 임대차", label: "임차보증금(반환예상액)", type: "number", unit: "원", required: false, evidence: "임대차계약서·연체내역 확인서", rule: "nonNegInt" },
+  "M12_LEASE_DETAIL": { id: "M12_LEASE_DETAIL", group: "M12 임대차", label: "임대차 계약 상세(임대인·기간·전입·확정일자)", type: "text", unit: "", required: false, evidence: "임대차계약서·확정일자부·주민등록등본", rule: "nonEmpty" },
+
+  // M06 학력·직업
+  "M06_EDUCATION": { id: "M06_EDUCATION", group: "M06 학력·직업", label: "최종학력 및 졸업연월", type: "text", unit: "", required: false, evidence: "졸업증명서 또는 진술서 기재", rule: "nonEmpty" },
+  "M06_INCOME_TYPE": { id: "M06_INCOME_TYPE", group: "M06 학력·직업", label: "소득구분(급여소득자 / 영업소득자)", type: "text", unit: "", required: true, evidence: "재직증명서·사업자등록증명", rule: "nonEmpty" },
+  "M06_WORKPLACE": { id: "M06_WORKPLACE", group: "M06 학력·직업", label: "근무처(상호)·직위(업종)·근무기간", type: "text", unit: "", required: true, evidence: "재직증명서·급여명세서·사업자등록증", rule: "nonEmpty" },
+
+  // M07 소득
+  "M07_MONTHLY_BASE_PAY": { id: "M07_MONTHLY_BASE_PAY", group: "M07 소득", label: "월 순급여(세후) 또는 월 영업순소득", type: "number", unit: "원", required: true, evidence: "급여명세서(최근 1년)·원천징수영수증·종합소득세신고서", rule: "nonNegInt" },
+  "M07_ANNUAL_BONUS": { id: "M07_ANNUAL_BONUS", group: "M07 소득", label: "연간 상여금·성과급 합계(세후)", type: "number", unit: "원", required: false, evidence: "급여명세서·원천징수영수증", rule: "nonNegInt" },
+  "M07_MONTHLY_AVG_INCOME": { id: "M07_MONTHLY_AVG_INCOME", group: "M07 소득", label: "월 평균 수입 (자동계산 가능)", type: "number", unit: "원", required: true, computed: true, deps: ["M07_MONTHLY_BASE_PAY", "M07_ANNUAL_BONUS"], evidence: "수입 및 지출 목록 산출", rule: "nonNegInt" },
+
+  // M08 지출·생계비
+  "M08_EXTRA_LIVING_COST": { id: "M08_EXTRA_LIVING_COST", group: "M08 지출·생계비", label: "추가 생계비 신청액(주거·의료·교육 등)", type: "number", unit: "원", required: false, evidence: "진단서·월세계약서·교육비 영수증(없으면 0)", rule: "nonNegInt" },
+  "M08_EXTRA_LIVING_REASON": { id: "M08_EXTRA_LIVING_REASON", group: "M08 지출·생계비", label: "생계비 추가지출 사유", type: "text", unit: "", required: false, evidence: "추가생계비 소명자료", rule: "nonEmpty" },
+  "M08_RECOGNIZED_LIVING": { id: "M08_RECOGNIZED_LIVING", group: "M08 지출·생계비", label: "인정 생계비 합계 (자동계산 가능)", type: "number", unit: "원", required: true, computed: true, deps: ["M04_FAMILY_SIZE", "M08_EXTRA_LIVING_COST"], evidence: "기준 중위소득 60% + 추가생계비", rule: "positiveInt" },
+
+  // M09 채권·M10 담보
+  "M09_CREDITORS_JSON": { id: "M09_CREDITORS_JSON", group: "M09 채권", label: "채권자별 채무 내역 목록 (원금·이자·원인·주소)", type: "table", unit: "건", required: true, evidence: "부채증명서·자료송부서·독촉장·판결문", rule: "nonEmptyArray" },
+  "M09_SECURED_JSON": { id: "M10 담보", label: "별제권부 채권 및 담보목적물 내역", type: "table", unit: "건", required: false, evidence: "등기사항증명서·시가자료·대출약정서", rule: "array" },
+  "M09_DISPUTED_JSON": { id: "M09 채권", label: "다툼이 있거나 예상되는 채권 내역", type: "table", unit: "건", required: false, evidence: "소장·준비서면·변제영수증", rule: "array" },
+  "M09_ASSIGNMENT_JSON": { id: "M09 채권", label: "전부명령 내역", type: "table", unit: "건", required: false, evidence: "채권압류 및 전부명령 결정문·송달증명", rule: "array" },
+
+  // M11 재산·M13 계좌
+  "M11_ASSETS_JSON": { id: "M11 재산", label: "재산 내역 목록 (현금·예금·보험·차량·부동산·퇴직금 등)", type: "table", unit: "건", required: true, evidence: "통장잔액증명·해약환급금증명·자동차등록원부·등기부", rule: "array" },
+  "M11_EXEMPT_AMOUNT": { id: "M11 재산", label: "면제재산 결정신청 금액", type: "number", unit: "원", required: false, evidence: "면제재산결정신청서 소명자료", rule: "nonNegInt" },
+  "M11_LIQUIDATION_VALUE": { id: "M11 재산", label: "청산가치 산정액 (자동계산 가능)", type: "number", unit: "원", required: true, computed: true, deps: ["M11_ASSETS_JSON", "M11_EXEMPT_AMOUNT"], evidence: "재산목록 합계 - 면제재산 공제액", rule: "nonNegInt" },
+  "M13_REFUND_ACCOUNT": { id: "M13 계좌", label: "신청인 본인 환급계좌(은행·계좌번호)", type: "text", unit: "", required: true, evidence: "신청인 본인 통장사본", rule: "nonEmpty" },
+
+  // M15 소송·집행 / M16 진술·이력
+  "M15_LITIGATION_HISTORY": { id: "M15 소송·집행", label: "소송·지급명령·압류·가압류 경험 내역", type: "text", unit: "", required: false, evidence: "결정문·소장 사본(없으면 해당없음)", rule: "nonEmpty" },
+  "M16_INSOLVENCY_CAUSE_TAGS": { id: "M16 진술·신청이력", label: "채무증대·지급불능 사유 항목", type: "text", unit: "", required: true, evidence: "진술서 기재", rule: "nonEmpty" },
+  "M16_INSOLVENCY_NARRATIVE": { id: "M16 진술·신청이력", label: "채무부담 및 신청 경위 상세 진술", type: "text", unit: "", required: true, evidence: "채무자 진술서·부채증명서", rule: "nonEmpty" },
+  "M16_PAST_DISCHARGE": { id: "M16 진술·신청이력", label: "과거 10년 내 면책·회생·워크아웃 이용 이력", type: "text", unit: "", required: false, evidence: "신용정보조회서·과거 결정문", rule: "nonEmpty" },
+
+  // M18 변제·배당 / M17 법률심사 / M19 기일
+  "M18_REPAY_MONTHS": { id: "M18 변제·배당", label: "변제기간(개월 수)", type: "number", unit: "개월", required: true, evidence: "변제계획안(원칙 36개월, 예외 36개월 미만 또는 최장 60개월)", rule: "positiveInt" },
+  "M18_REPAY_START_DATE": { id: "M18 변제·배당", label: "최초 변제개시일 및 매월 변제일", type: "text", unit: "", required: true, evidence: "변제계획안(신청일로부터 60~90일 후)", rule: "nonEmpty" },
+  "M18_MONTHLY_DISPOSABLE": { id: "M18 변제·배당", label: "월 평균 가용소득 (자동계산 가능)", type: "number", unit: "원", required: true, computed: true, deps: ["M07_MONTHLY_AVG_INCOME", "M08_RECOGNIZED_LIVING"], evidence: "월 평균 수입 - 인정 생계비", rule: "nonNegInt" },
+  "M18_TOTAL_REPAYMENT": { id: "M18 변제·배당", label: "총 변제예정액 (자동계산 가능)", type: "number", unit: "원", required: true, computed: true, deps: ["M18_MONTHLY_DISPOSABLE", "M18_REPAY_MONTHS"], evidence: "월 평균 가용소득 × 변제개월수", rule: "nonNegInt" },
+
+  // 개인파산 관재업무 특화 필드
+  "B_SEAL_BANK": { id: "M13 계좌", label: "관재인 예금계좌 및 보관방법", type: "text", unit: "", required: true, evidence: "관재인 통장사본·보관방법지정신청서", rule: "nonEmpty" },
+  "B_ESTATE_REALIZED": { id: "M18 변제·배당", label: "파산재단 환가대금 합계", type: "number", unit: "원", required: false, evidence: "매매계약서·해약환급금영수증·통장거래내역", rule: "nonNegInt" },
+  "B_ADVANCE_FEE": { id: "M18 변제·배당", label: "예납금 재단편입 신청액", type: "number", unit: "원", required: false, evidence: "예납금 납입영수증(통상 30~40만원)", rule: "nonNegInt" },
+  "B_TRUSTEE_FEE": { id: "M18 변제·배당", label: "파산관재인 보수결정액", type: "number", unit: "원", required: false, evidence: "보수결정문", rule: "nonNegInt" },
+  "B_ESTATE_CLAIMS_PAID": { id: "M18 변제·배당", label: "재단채권 변제액(조세·임금 등)", type: "number", unit: "원", required: false, evidence: "교부청구서·영수증", rule: "nonNegInt" },
+  "B_DISCHARGE_OPINION": { id: "M17 법률심사", label: "면책불허가사유(법 제564조) 조사 결과 및 의견", type: "text", unit: "", required: true, evidence: "면담조서·금융거래내역·관재인 검토", rule: "nonEmpty" }
+};
+
+/* ============================================================================
+ * 3. FORM REGISTRY (원문 검증 기반 양식 라이브러리)
+ * ============================================================================ */
+const FORM_REGISTRY = [
+  // 개인회생
+  {
+    id: "R01", code: "[양식 1]", name: "개인회생절차개시신청서 (+휴대전화 정보수신 신청서)",
+    proc: "개인회생", category: "1. 개시신청·필수목록", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 333~334면", status: "implemented",
+    related: ["R02", "R07", "R08", "R09", "R10"],
+    fields: ["M01_COURT", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M02_DEBTOR_RRN", "M02_REG_ADDR", "M02_CURR_ADDR", "M02_PHONE", "M03_AGENT_NAME", "M03_AGENT_ADDR", "M06_INCOME_TYPE", "M18_REPAY_MONTHS", "M18_MONTHLY_DISPOSABLE", "M18_REPAY_START_DATE", "M13_REFUND_ACCOUNT"]
+  },
+  {
+    id: "R02", code: "[양식 2]", name: "신청서 첨부서류 1. 개인회생채권자목록",
+    proc: "개인회생", category: "1. 개시신청·필수목록", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 335~336면", status: "implemented",
+    related: ["R01", "R03", "R04", "R05", "R06", "R10"],
+    fields: ["M01_AS_OF_DATE", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M09_CREDITORS_JSON", "M09_SECURED_JSON"]
+  },
+  {
+    id: "R03", code: "[양식 3]", name: "부속서류 1. 별제권부 채권 및 이에 준하는 채권의 내역",
+    proc: "개인회생", category: "2. 채권자목록 부속서류", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 337~338면", status: "implemented",
+    related: ["R02", "R10"],
+    fields: ["M01_AS_OF_DATE", "M02_DEBTOR_NAME", "M09_SECURED_JSON"]
+  },
+  {
+    id: "R04", code: "[양식 4]", name: "부속서류 2. 다툼이 있거나 예상되는 채권의 내역",
+    proc: "개인회생", category: "2. 채권자목록 부속서류", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 339면", status: "implemented",
+    related: ["R02", "R10"],
+    fields: ["M02_DEBTOR_NAME", "M09_DISPUTED_JSON"]
+  },
+  {
+    id: "R05", code: "[양식 5]", name: "부속서류 3. 전부명령의 내역",
+    proc: "개인회생", category: "2. 채권자목록 부속서류", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 340면", status: "implemented",
+    related: ["R02", "R09"],
+    fields: ["M02_DEBTOR_NAME", "M09_ASSIGNMENT_JSON"]
+  },
+  {
+    id: "R06", code: "[양식 6]", name: "부속서류 4. 기타 (보증·물상보증 등)",
+    proc: "개인회생", category: "2. 채권자목록 부속서류", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 341면", status: "implemented",
+    related: ["R02"],
+    fields: ["M02_DEBTOR_NAME", "M09_CREDITORS_JSON"]
+  },
+  {
+    id: "R07", code: "[양식 7]", name: "신청서 첨부서류 2. 재산목록",
+    proc: "개인회생", category: "1. 개시신청·필수목록", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 342~343면", status: "implemented",
+    related: ["R01", "R10", "R11"],
+    fields: ["M01_FILING_DATE", "M02_DEBTOR_NAME", "M11_ASSETS_JSON", "M11_EXEMPT_AMOUNT", "M11_LIQUIDATION_VALUE"]
+  },
+  {
+    id: "R08", code: "[양식 8]", name: "신청서 첨부서류 3. 수입 및 지출에 관한 목록",
+    proc: "개인회생", category: "1. 개시신청·필수목록", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 344~346면", status: "implemented",
+    related: ["R01", "R10"],
+    fields: ["M02_DEBTOR_NAME", "M06_INCOME_TYPE", "M06_WORKPLACE", "M07_MONTHLY_BASE_PAY", "M07_ANNUAL_BONUS", "M07_MONTHLY_AVG_INCOME", "M04_FAMILY_SIZE", "M04_FAMILY_DETAIL", "M08_EXTRA_LIVING_COST", "M08_EXTRA_LIVING_REASON", "M08_RECOGNIZED_LIVING"]
+  },
+  {
+    id: "R09", code: "[양식 9]", name: "신청서 첨부서류 4. 진술서",
+    proc: "개인회생", category: "1. 개시신청·필수목록", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 347~348면", status: "implemented",
+    related: ["R01"],
+    fields: ["M02_DEBTOR_NAME", "M06_EDUCATION", "M06_WORKPLACE", "M05_HOUSING_TYPE", "M12_LEASE_DEPOSIT", "M12_LEASE_DETAIL", "M15_LITIGATION_HISTORY", "M16_INSOLVENCY_CAUSE_TAGS", "M16_INSOLVENCY_NARRATIVE", "M16_PAST_DISCHARGE"]
+  },
+  {
+    id: "R10", code: "[양식 10]", name: "변제계획안 (+별지 개인회생채권 변제예정액표)",
+    proc: "개인회생", category: "1. 개시신청·필수목록", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 349~355면", status: "implemented",
+    related: ["R01", "R02", "R07", "R08"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M03_AGENT_NAME", "M06_INCOME_TYPE", "M06_WORKPLACE", "M07_MONTHLY_AVG_INCOME", "M04_FAMILY_SIZE", "M08_RECOGNIZED_LIVING", "M18_REPAY_MONTHS", "M18_REPAY_START_DATE", "M18_MONTHLY_DISPOSABLE", "M18_TOTAL_REPAYMENT", "M09_CREDITORS_JSON", "M09_SECURED_JSON", "M09_DISPUTED_JSON", "M11_LIQUIDATION_VALUE"]
+  },
+  {
+    id: "R11", code: "[양식 11]", name: "면제재산결정신청서 (+별지 면제재산목록)",
+    proc: "개인회생", category: "3. 신청인 부가신청", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제5편 356~357면", status: "implemented",
+    related: ["R07"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M11_EXEMPT_AMOUNT", "M12_LEASE_DEPOSIT", "M12_LEASE_DETAIL"]
+  },
+  {
+    id: "RX01", code: "[전산양식 D5118]", name: "자료송부청구서 (채권자 부채내역 요청)",
+    proc: "개인회생", category: "3. 신청인 부가신청", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제2편 3장", status: "implemented",
+    related: ["R02"],
+    fields: ["M01_FILING_DATE", "M02_DEBTOR_NAME", "M02_DEBTOR_RRN", "M02_CURR_ADDR", "M02_PHONE", "M09_CREDITORS_JSON"]
+  },
+  {
+    id: "RX02", code: "본문양식(2편7장)", name: "주택담보대출채권 채무재조정 프로그램 신청서",
+    proc: "개인회생", category: "3. 신청인 부가신청", author: "신청인/대리인",
+    sourceRef: "회생위원 직무편람 5판 제2편 7장", status: "implemented",
+    related: ["R03", "R10"],
+    fields: ["M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M02_CURR_ADDR", "M02_PHONE", "M02_EMAIL", "M09_SECURED_JSON", "M07_MONTHLY_AVG_INCOME"]
+  },
+  {
+    id: "R12", code: "[양식 12 & 12-1]", name: "회생위원 업무수행결과 보고서 및 채무자 재산·소득 보고",
+    proc: "개인회생", category: "4. 회생위원 보고서", author: "회생위원",
+    sourceRef: "회생위원 직무편람 5판 제5편 358~359면", status: "implemented",
+    related: ["R13"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M02_DEBTOR_RRN", "M03_AGENT_NAME", "M03_COMMISSIONER", "M04_SPOUSE_HAS_ASSET", "M04_FAMILY_SIZE", "M06_INCOME_TYPE", "M07_MONTHLY_AVG_INCOME", "M08_RECOGNIZED_LIVING", "M08_EXTRA_LIVING_COST", "M09_CREDITORS_JSON", "M11_LIQUIDATION_VALUE", "M18_TOTAL_REPAYMENT"]
+  },
+  {
+    id: "R13", code: "[양식 13]", name: "회생위원의 채권자집회 전 보고서",
+    proc: "개인회생", category: "4. 회생위원 보고서", author: "회생위원",
+    sourceRef: "회생위원 직무편람 5판 제5편 360~361면", status: "implemented",
+    related: ["R10", "R12"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M03_COMMISSIONER", "M07_MONTHLY_AVG_INCOME", "M11_LIQUIDATION_VALUE", "M18_REPAY_MONTHS", "M18_TOTAL_REPAYMENT", "M09_DISPUTED_JSON"]
+  },
+  {
+    id: "R15", code: "[양식 15 & 준칙441]", name: "변제계획 불수행 보고서 및 채무자 통지·진술서",
+    proc: "개인회생", category: "4. 회생위원 보고서", author: "회생위원/채무자",
+    sourceRef: "회생위원 직무편람 5판 363면·준칙 제441호 별지1·2", status: "implemented",
+    related: ["R10"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M03_COMMISSIONER", "M18_MONTHLY_DISPOSABLE", "M18_REPAY_START_DATE"]
+  },
+  {
+    id: "R16", code: "[양식 16]", name: "회생위원의 변제계획 완료에 관한 보고",
+    proc: "개인회생", category: "4. 회생위원 보고서", author: "회생위원",
+    sourceRef: "회생위원 직무편람 5판 제5편 364면", status: "implemented",
+    related: ["R10"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M03_COMMISSIONER", "B_DISCHARGE_OPINION"]
+  },
+  {
+    id: "RX04", code: "[준칙 제407호]", name: "절차 전환 보고서 및 파산·면책신청서(전환용)",
+    proc: "개인회생", category: "5. 절차전환·면책의견", author: "회생위원/신청인",
+    sourceRef: "회생위원 직무편람 5판 실무준칙 제407호 별지1·첨부1", status: "implemented",
+    related: ["R08", "R09"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M02_DEBTOR_RRN", "M02_CURR_ADDR", "M02_PHONE", "M03_COMMISSIONER", "M04_FAMILY_SIZE", "M07_MONTHLY_AVG_INCOME", "M09_CREDITORS_JSON", "M16_INSOLVENCY_NARRATIVE"]
+  },
+  {
+    id: "EXT_D5100", code: "[전산양식 D5100 등]", name: "채권자 명의변경신청서·조사확정재판신청서 등 명칭 언급 전산양식",
+    proc: "개인회생", category: "6. 원본 확보 필요", author: "신청인/채권자",
+    sourceRef: "재민 2004-4 제2조 열거 (편람 본문·제5편 원문 미수록)", status: "source_needed",
+    related: [], fields: []
+  },
+
+  // 개인파산
+  {
+    id: "B05", code: "[서식 5·6·7]", name: "파산선고 초기 3종 (인감신고·기입등기촉탁·보관방법지정신청서)",
+    proc: "개인파산", category: "1. 파산선고 초기 관재업무", author: "파산관재인",
+    sourceRef: "개인파산관재인 직무편람 4판 부록 187~189면", status: "implemented",
+    related: ["B08"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M01_BANKRUPTCY_DATE", "M02_DEBTOR_NAME", "M02_DEBTOR_RRN", "M02_CURR_ADDR", "M03_TRUSTEE_NAME", "B_SEAL_BANK", "M11_ASSETS_JSON"]
+  },
+  {
+    id: "B08", code: "[서식 8 & 9]", name: "채권신고서 안내문·통고문 (+별지 채권목록·접수증)",
+    proc: "개인파산", category: "1. 파산선고 초기 관재업무", author: "파산관재인",
+    sourceRef: "개인파산관재인 직무편람 4판 부록 190~198면", status: "implemented",
+    related: ["B05", "B25"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M01_BANKRUPTCY_DATE", "M01_FIRST_MEETING_DATE", "M02_DEBTOR_NAME", "M03_TRUSTEE_NAME", "M09_CREDITORS_JSON"]
+  },
+  {
+    id: "B16", code: "[서식 16 & 17]", name: "임의매각허가신청서 (부동산 / 자동차)",
+    proc: "개인파산", category: "2. 환가·소송·부인권", author: "파산관재인",
+    sourceRef: "개인파산관재인 직무편람 4판 부록 211~219면", status: "implemented",
+    related: ["B32"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M03_TRUSTEE_NAME", "M11_ASSETS_JSON", "M09_SECURED_JSON"]
+  },
+  {
+    id: "B22", code: "[서식 22]", name: "부인의 청구서 (채무자회생법 제391조·제396조)",
+    proc: "개인파산", category: "2. 환가·소송·부인권", author: "파산관재인",
+    sourceRef: "개인파산관재인 직무편람 4판 부록 230~236면", status: "implemented",
+    related: ["BE01"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M03_TRUSTEE_NAME", "M11_ASSETS_JSON", "M16_INSOLVENCY_NARRATIVE"]
+  },
+  {
+    id: "B25", code: "[서식 24 & 25]", name: "파산채권 시·부인표 및 이의통지서",
+    proc: "개인파산", category: "3. 채권조사·시부인", author: "파산관재인",
+    sourceRef: "개인파산관재인 직무편람 4판 부록 238~242면", status: "implemented",
+    related: ["B08", "B32"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M01_FIRST_MEETING_DATE", "M02_DEBTOR_NAME", "M03_TRUSTEE_NAME", "M09_CREDITORS_JSON", "M09_DISPUTED_JSON"]
+  },
+  {
+    id: "B29", code: "[서식 29 & 30]", name: "재단포기허가신청서 및 보수·예납금 재단편입 신청서",
+    proc: "개인파산", category: "4. 배당·폐지·종결보고", author: "파산관재인",
+    sourceRef: "개인파산관재인 직무편람 4판 부록 247~250면", status: "implemented",
+    related: ["B32"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M03_TRUSTEE_NAME", "M11_ASSETS_JSON", "B_ADVANCE_FEE", "B_TRUSTEE_FEE"]
+  },
+  {
+    id: "B32", code: "[서식 32·38·41]", name: "최후배당허가신청·배당통지·임무종료 계산보고서 일괄",
+    proc: "개인파산", category: "4. 배당·폐지·종결보고", author: "파산관재인",
+    sourceRef: "개인파산관재인 직무편람 4판 부록 254~256, 265, 268면", status: "implemented",
+    related: ["B25", "B29"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M02_DEBTOR_NAME", "M03_TRUSTEE_NAME", "M09_CREDITORS_JSON", "B_ESTATE_REALIZED", "B_ADVANCE_FEE", "B_TRUSTEE_FEE", "B_ESTATE_CLAIMS_PAID"]
+  },
+  {
+    id: "BE01", code: "[제3부 e-Form]", name: "파산관재인 보고서 전자양식(e-Form) 제1회/종결 보고서",
+    proc: "개인파산", category: "4. 배당·폐지·종결보고", author: "파산관재인",
+    sourceRef: "개인파산관재인 직무편람 4판 제3부 139~157면", status: "implemented",
+    related: ["B25", "B32"],
+    fields: ["M01_COURT", "M01_CASE_NO", "M01_FILING_DATE", "M01_BANKRUPTCY_DATE", "M01_FIRST_MEETING_DATE", "M02_DEBTOR_NAME", "M02_DEBTOR_RRN", "M02_CURR_ADDR", "M03_AGENT_NAME", "M03_TRUSTEE_NAME", "M04_FAMILY_SIZE", "M04_FAMILY_DETAIL", "M05_HOUSING_TYPE", "M06_WORKPLACE", "M07_MONTHLY_AVG_INCOME", "M09_CREDITORS_JSON", "M11_ASSETS_JSON", "M16_INSOLVENCY_NARRATIVE", "B_DISCHARGE_OPINION"]
+  },
+  {
+    id: "EXT_B_APP", code: "[미수록 본양식]", name: "일반 개인파산 및 면책신청서 본양식 (직접 신청용)",
+    proc: "개인파산", category: "5. 원본 확보 필요", author: "신청인/대리인",
+    sourceRef: "개인파산관재인 직무편람 4판 부록 미수록 (전환용만 회생편람 수록)", status: "source_needed",
+    related: [], fields: []
+  }
+];
+
+const WORKFLOW_PRESETS = {
+  "개인회생": [
+    { name: "개인회생 개시신청 필수 6종 (신청서·채권자·재산·수입지출·진술서·변제계획안)", ids: ["R01", "R02", "R07", "R08", "R09", "R10"] },
+    { name: "담보·면제재산 포함 개시신청 일괄 (별제권·면제재산 추가)", ids: ["R01", "R02", "R03", "R07", "R08", "R09", "R10", "R11"] },
+    { name: "회생위원 개시전·집회전 보고 세트 ([양식 12·12-1·13])", ids: ["R12", "R13"] },
+    { name: "개인회생 → 개인파산 절차전환 세트 (준칙 제407호)", ids: ["RX04"] }
+  ],
+  "개인파산": [
+    { name: "파산선고 초기 관재업무 일괄 (인감·등기·보관·채권신고안내)", ids: ["B05", "B08"] },
+    { name: "제1회 채권자집회·채권조사 보고 세트 (e-Form 보고서 + 시·부인표)", ids: ["BE01", "B25"] },
+    { name: "최후배당 및 임무종료 종결 세트 (보수·예납금편입·최후배당·계산보고)", ids: ["B29", "B32"] }
+  ]
+};
+
+/* ============================================================================
+ * 4. STORAGE ENGINE (IndexedDB + localStorage Fallback & Case Isolation)
+ * ============================================================================ */
+const StorageEngine = {
+  dbName: "AutoLegalDocsProDB_v1",
+  storeName: "cases",
+  db: null,
+
+  async init() {
+    if (!window.indexedDB) return false;
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(this.dbName, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(this.storeName)) {
+            db.createObjectStore(this.storeName, { keyPath: "internalId" });
+          }
+        };
+        req.onsuccess = (e) => { this.db = e.target.result; resolve(true); };
+        req.onerror = () => { this.db = null; resolve(false); };
+      } catch (err) {
+        this.db = null; resolve(false);
+      }
+    });
+  },
+
+  async loadAllCases() {
+    if (this.db) {
+      return new Promise((resolve) => {
+        const tx = this.db.transaction(this.storeName, "readonly");
+        const req = tx.objectStore(this.storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve(this._loadLS());
+      });
+    }
+    return this._loadLS();
+  },
+
+  async saveCase(caseObj) {
+    // Strip raw binary Blob from localStorage fallback while preserving full Blob in IndexedDB
+    if (this.db) {
+      await new Promise((resolve) => {
+        const tx = this.db.transaction(this.storeName, "readwrite");
+        tx.objectStore(this.storeName).put(caseObj);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
+    this._saveLS(caseObj);
+  },
+
+  async deleteCase(internalId) {
+    if (this.db) {
+      await new Promise((resolve) => {
+        const tx = this.db.transaction(this.storeName, "readwrite");
+        tx.objectStore(this.storeName).delete(internalId);
+        tx.oncomplete = () => resolve(true);
+      });
+    }
+    const all = this._loadLS().filter(c => c.internalId !== internalId);
+    localStorage.setItem(this.dbName + "_ls", JSON.stringify(all));
+  },
+
+  _loadLS() {
+    try {
+      return JSON.parse(localStorage.getItem(this.dbName + "_ls") || "[]");
+    } catch { return []; }
+  },
+
+  _saveLS(caseObj) {
+    try {
+      const clone = JSON.parse(JSON.stringify(caseObj, (k, v) => k === "blob" ? undefined : v));
+      const all = this._loadLS();
+      const idx = all.findIndex(c => c.internalId === clone.internalId);
+      if (idx >= 0) all[idx] = clone; else all.push(clone);
+      localStorage.setItem(this.dbName + "_ls", JSON.stringify(all));
+    } catch (e) {
+      console.warn("localStorage 용량 제한으로 일부 텍스트 캐시 생략:", e);
+    }
+  }
+};
+
+/* ============================================================================
+ * 5. CALCULATION, DEDUPLICATION, EXTRACTION & VALIDATION ENGINES
+ * ============================================================================ */
+const LegalEngines = {
+  // 5.1 필요정보 역산 및 중복 제거 엔진
+  deduplicateRequiredFields(selectedFormIds) {
+    const fieldMap = new Map();
+    const visit = (fid, sourceFormId, isDep = false) => {
+      const def = FIELD_DICTIONARY[fid];
+      if (!def) return;
+      if (!fieldMap.has(fid)) {
+        fieldMap.set(fid, { ...def, requestedBy: new Set(), isDependency: isDep });
+      }
+      const entry = fieldMap.get(fid);
+      if (sourceFormId) entry.requestedBy.add(sourceFormId);
+      if (!isDep) entry.isDependency = false;
+      if (def.deps && Array.isArray(def.deps)) {
+        def.deps.forEach(depId => visit(depId, sourceFormId, true));
+      }
+    };
+
+    selectedFormIds.forEach(formId => {
+      const form = FORM_REGISTRY.find(f => f.id === formId);
+      if (form && form.fields) {
+        form.fields.forEach(fid => visit(fid, formId, false));
+      }
+    });
+
+    return Array.from(fieldMap.values()).map(item => ({
+      ...item,
+      requestedBy: Array.from(item.requestedBy)
+    }));
+  },
+
+  // 5.2 계산 엔진 (원 단위 정수, 반올림·절사·올림 규칙 명시, 입력 부족 시 null 반환)
+  computeDerived(caseData) {
+    const getNum = (fid) => {
+      const rec = caseData.fields[fid];
+      if (!rec || rec.status === "missing" || rec.status === "conflict") return null;
+      if (rec.status === "not_applicable") return 0;
+      const n = Number(rec.value);
+      return Number.isFinite(n) ? n : null;
+    };
+    const getArr = (fid) => {
+      const rec = caseData.fields[fid];
+      if (!rec || !Array.isArray(rec.value)) return [];
+      return rec.value;
+    };
+
+    // 1) 월 평균 수입: 월 순급여 + ceil(연간상여금 / 12) (편람 [양식 8] 유의사항: 소수점 이하 올림)
+    const basePay = getNum("M07_MONTHLY_BASE_PAY");
+    const bonusRec = caseData.fields["M07_ANNUAL_BONUS"];
+    const bonus = (bonusRec && bonusRec.status === "not_applicable") ? 0 : (getNum("M07_ANNUAL_BONUS") ?? 0);
+    const manualAvgRec = caseData.fields["M07_MONTHLY_AVG_INCOME"];
+    let monthlyAvgIncome = null;
+    if (manualAvgRec && (manualAvgRec.status === "manual" || manualAvgRec.status === "verified") && manualAvgRec.value !== "" && manualAvgRec.value !== null) {
+      monthlyAvgIncome = Number(manualAvgRec.value);
+    } else if (basePay !== null) {
+      monthlyAvgIncome = Math.round(basePay + Math.ceil(bonus / 12));
+    }
+
+    // 2) 인정 생계비: 가구별 기준 중위소득 60% + 추가 생계비
+    const famSize = getNum("M04_FAMILY_SIZE");
+    const extraLivingRec = caseData.fields["M08_EXTRA_LIVING_COST"];
+    const extraLiving = (extraLivingRec && extraLivingRec.status === "not_applicable") ? 0 : (getNum("M08_EXTRA_LIVING_COST") ?? 0);
+    const median60 = (famSize !== null && famSize >= 1)
+      ? (LEGAL_RULES.medianIncome60ByFamilySize[Math.min(6, famSize)] + Math.max(0, famSize - 6) * 553580)
+      : null;
+    const manualLivingRec = caseData.fields["M08_RECOGNIZED_LIVING"];
+    let recognizedLiving = null;
+    if (manualLivingRec && (manualLivingRec.status === "manual" || manualLivingRec.status === "verified") && manualLivingRec.value !== "" && manualLivingRec.value !== null) {
+      recognizedLiving = Number(manualLivingRec.value);
+    } else if (median60 !== null) {
+      recognizedLiving = Math.round(median60 + extraLiving);
+    }
+
+    // 3) 월 평균 가용소득
+    let monthlyDisposable = null;
+    if (monthlyAvgIncome !== null && recognizedLiving !== null) {
+      monthlyDisposable = Math.max(0, monthlyAvgIncome - recognizedLiving);
+    }
+
+    // 4) 변제기간 및 총 변제예정액
+    const repayMonths = getNum("M18_REPAY_MONTHS");
+    let totalRepayment = null;
+    if (monthlyDisposable !== null && repayMonths !== null && repayMonths > 0) {
+      totalRepayment = monthlyDisposable * repayMonths;
+    }
+
+    // 5) 채권 합계 (원금 / 이자 / 담보부 / 무담보)
+    const creditors = getArr("M09_CREDITORS_JSON");
+    const securedList = getArr("M09_SECURED_JSON");
+    const disputedList = getArr("M09_DISPUTED_JSON");
+
+    let totalPrincipal = 0, totalInterest = 0;
+    creditors.forEach(c => {
+      totalPrincipal += Number(c.principal || 0);
+      totalInterest += Number(c.interest || 0);
+    });
+    const totalDebt = totalPrincipal + totalInterest;
+
+    // 별제권 산정 ([양식 3] 기재요령 3~5항)
+    let totalSecuredExpected = 0, totalSecuredDeficit = 0, totalSecuredRehab = 0;
+    const securedComputed = securedList.map(s => {
+      const claimTotal = Number(s.principal || 0) + Number(s.interest || 0);
+      const maxClaim = Number(s.maxClaim || claimTotal);
+      const marketVal = Number(s.marketValue || 0);
+      const seniorMax = Number(s.seniorMax || 0);
+      const netCollateral = Math.max(0, Math.floor(marketVal * LEGAL_RULES.securedLiquidationRatio) - seniorMax);
+      const expectedPay = Math.min(maxClaim, netCollateral);
+      const deficit = Math.min(claimTotal, Math.max(0, Math.max(maxClaim, claimTotal) - expectedPay));
+      const securedRehabAmt = Math.min(claimTotal, expectedPay);
+      totalSecuredExpected += expectedPay;
+      totalSecuredDeficit += deficit;
+      totalSecuredRehab += securedRehabAmt;
+      return { ...s, claimTotal, expectedPay, deficit, securedRehabAmt };
+    });
+
+    const unsecuredDebtTotal = Math.max(0, totalDebt - totalSecuredRehab);
+
+    // 6) 재산 합계 및 청산가치 ([양식 7] 작성요령 11항)
+    const assets = getArr("M11_ASSETS_JSON");
+    const assetTotal = assets.reduce((acc, a) => acc + Number(a.amount || 0), 0);
+    const exemptAmt = getNum("M11_EXEMPT_AMOUNT") ?? 0;
+    const manualLiqRec = caseData.fields["M11_LIQUIDATION_VALUE"];
+    let liquidationValue = null;
+    if (manualLiqRec && (manualLiqRec.status === "manual" || manualLiqRec.status === "verified") && manualLiqRec.value !== "" && manualLiqRec.value !== null) {
+      liquidationValue = Number(manualLiqRec.value);
+    } else if (caseData.fields["M11_ASSETS_JSON"] && caseData.fields["M11_ASSETS_JSON"].status !== "missing") {
+      liquidationValue = Math.max(0, assetTotal - exemptAmt);
+    }
+
+    // 7) 변제예정액표 채권자별 안분 ([양식 10] 별지 작성요령: 원 미만 올림 Math.ceil)
+    const generalClaims = creditors.map((c, idx) => {
+      const disp = disputedList.find(d => d.creditorName === c.name);
+      const confirmedPrincipal = disp ? Number(disp.undisputedPrincipal || 0) : Number(c.principal || 0);
+      const unconfirmedPrincipal = disp ? Number(disp.disputedPrincipal || 0) : 0;
+      return {
+        no: c.no || String(idx + 1),
+        name: c.name || "[[알 수 없음]]",
+        confirmedPrincipal,
+        unconfirmedPrincipal
+      };
+    });
+    const sumConfirmedP = generalClaims.reduce((s, r) => s + r.confirmedPrincipal, 0);
+    const sumUnconfirmedP = generalClaims.reduce((s, r) => s + r.unconfirmedPrincipal, 0);
+    const sumAllP = sumConfirmedP + sumUnconfirmedP;
+
+    const scheduleRows = generalClaims.map(r => {
+      let mConf = null, mUnconf = null, tConf = null, tUnconf = null;
+      if (monthlyDisposable !== null && sumAllP > 0) {
+        mConf = r.confirmedPrincipal > 0 ? Math.ceil(monthlyDisposable * (r.confirmedPrincipal / sumAllP)) : 0;
+        mUnconf = r.unconfirmedPrincipal > 0 ? Math.ceil(monthlyDisposable * (r.unconfirmedPrincipal / sumAllP)) : 0;
+        if (repayMonths !== null) {
+          tConf = mConf * repayMonths;
+          tUnconf = mUnconf * repayMonths;
+        }
+      }
+      return { ...r, mConf, mUnconf, tConf, tUnconf };
+    });
+
+    const sumMonthlySched = (monthlyDisposable !== null && sumAllP > 0)
+      ? scheduleRows.reduce((s, r) => s + (r.mConf || 0) + (r.mUnconf || 0), 0)
+      : null;
+    const sumTotalSched = (sumMonthlySched !== null && repayMonths !== null)
+      ? scheduleRows.reduce((s, r) => s + (r.tConf || 0) + (r.tUnconf || 0), 0)
+      : null;
+
+    const repayRatePct = (sumTotalSched !== null && sumAllP > 0)
+      ? Math.round((sumTotalSched / sumAllP) * 100)
+      : null;
+
+    // 현재가치 산정 (편람 [양식 10] 변제예정액표 작성요령 4항: 원 미만 버림)
+    let presentValue = null;
+    if (sumMonthlySched !== null && repayMonths !== null) {
+      const factor = repayMonths >= 60 ? LEGAL_RULES.leibnizFactor60m : (repayMonths === 36 ? LEGAL_RULES.leibnizFactor36m : repayMonths * 0.92);
+      presentValue = Math.floor(sumMonthlySched * factor);
+    }
+
+    // 8) 파산 배당재원 계산
+    const realized = getNum("B_ESTATE_REALIZED");
+    const advFee = getNum("B_ADVANCE_FEE") ?? 0;
+    const trusteeFee = getNum("B_TRUSTEE_FEE");
+    const estatePaid = getNum("B_ESTATE_CLAIMS_PAID") ?? 0;
+    const distPool = (realized !== null && trusteeFee !== null)
+      ? Math.max(0, (realized + advFee) - (trusteeFee + estatePaid))
+      : null;
+
+    return {
+      monthlyAvgIncome, median60, recognizedLiving, monthlyDisposable,
+      totalRepayment, totalPrincipal, totalInterest, totalDebt,
+      securedComputed, totalSecuredExpected, totalSecuredDeficit, totalSecuredRehab, unsecuredDebtTotal,
+      assetTotal, exemptAmt, liquidationValue,
+      scheduleRows, sumConfirmedP, sumUnconfirmedP, sumAllP,
+      sumMonthlySched, sumTotalSched, repayRatePct, presentValue,
+      distPool
+    };
+  },
+
+  // 5.3 검증 엔진 (모든 오류·검토사항을 빨간색 패널 데이터로 반환)
+  validateCase(caseData, selectedFormIds, calc) {
+    const issues = [];
+    const reqFields = this.deduplicateRequiredFields(selectedFormIds);
+
+    // 1) 필수/조건부 필드 누락 및 충돌 검사
+    reqFields.forEach(f => {
+      if (f.computed) return;
+      const rec = caseData.fields[f.id];
+      const status = rec ? rec.status : "missing";
+      const usedIn = f.requestedBy.map(id => FORM_REGISTRY.find(x => x.id === id)?.code || id).join(", ");
+      if (status === "conflict") {
+        issues.push({
+          fieldId: f.id,
+          label: f.label,
+          reason: `추출 값 충돌 미해결 (후보 ${rec.candidates?.length || 2}건 중 확정 필요)`,
+          docs: usedIn,
+          source: rec.sourceRefs?.[0] || "다중 원본 출처"
+        });
+      } else if (f.required && (status === "missing" || rec?.value === "" || rec?.value === null || (Array.isArray(rec?.value) && rec.value.length === 0))) {
+        issues.push({
+          fieldId: f.id,
+          label: f.label,
+          reason: "필수 항목 미확인 — 본문에 빨간색 [[알 수 없음]]으로 표시됨",
+          docs: usedIn,
+          source: `권장 증빙: ${f.evidence}`
+        });
+      }
+    });
+
+    // 2) 법률실무 논리 검증 (편람 기준)
+    if (calc.monthlyAvgIncome !== null && calc.recognizedLiving !== null && calc.monthlyAvgIncome <= calc.recognizedLiving) {
+      issues.push({
+        fieldId: "M07_MONTHLY_BASE_PAY",
+        label: "가용소득 부족(수입 ≤ 인정 생계비)",
+        reason: `월 평균 수입(${fmtWon(calc.monthlyAvgIncome)})이 인정 생계비(${fmtWon(calc.recognizedLiving)}) 이하입니다. 준칙 제407호 개인파산 전환 또는 생계비·소득 재검토 필요.`,
+        docs: "[양식 8], [양식 10], [준칙 제407호]",
+        source: "회생위원 직무편람 제2편 제5장·제9장"
+      });
+    }
+    if (calc.liquidationValue !== null && calc.sumTotalSched !== null && calc.sumTotalSched < calc.liquidationValue) {
+      issues.push({
+        fieldId: "M18_REPAY_MONTHS",
+        label: "청산가치 보장의 원칙 미달 위험 (법 제614조 제1항 제4호)",
+        reason: `총 변제예정액(${fmtWon(calc.sumTotalSched)})이 청산가치(${fmtWon(calc.liquidationValue)})보다 적습니다. 변제기간 연장 또는 재산처분 변제 검토 필요.`,
+        docs: "[양식 7], [양식 10]",
+        source: "회생위원 직무편람 제2편 제7장"
+      });
+    }
+    if (calc.unsecuredDebtTotal > 1000000000 || calc.totalSecuredRehab > 1500000000) {
+      issues.push({
+        fieldId: "M09_CREDITORS_JSON",
+        label: "개인회생 채무한도 초과 의심 (법 제579조 제1호)",
+        reason: "무담보 10억 원 또는 담보부 15억 원 한도를 초과할 수 있습니다. 일반회생·간이회생 전환 검토 필요.",
+        docs: "[양식 1], [양식 2]",
+        source: "회생위원 직무편람 제1편 제1장"
+      });
+    }
+
+    // 3) 원본 확보 필요 양식 선택 여부 경고
+    selectedFormIds.forEach(fid => {
+      const f = FORM_REGISTRY.find(x => x.id === fid);
+      if (f && f.status === "source_needed") {
+        issues.push({
+          fieldId: null,
+          label: `${f.code} ${f.name}`,
+          reason: "첨부된 직무편람 원문에 양식 전문이 수록되지 않아 '원본 확보 필요' 상태입니다. 임의 복원을 금지하므로 본 양식은 생성에서 제외되었습니다.",
+          docs: f.code,
+          source: f.sourceRef
+        });
+      }
+    });
+
+    return issues;
+  },
+
+  // 5.4 로컬 파일 파싱 및 정규화 추출 엔진
+  extractFromText(text, fileName) {
+    const lines = text.split(/\r?\n/);
+    const hits = [];
+    const findLine = (regex) => {
+      for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(regex);
+        if (m) return { match: m, lineNo: i + 1, lineText: lines[i].trim() };
+      }
+      return null;
+    };
+
+    const patterns = [
+      { id: "M01_COURT", rx: /(?:관할법원|법원)\s*[:：]\s*([^\n,|]+)/ },
+      { id: "M01_CASE_NO", rx: /(?:사건번호|사\s*건)\s*[:：]?\s*(20\d{2}[가-힣]{1,3}\d+)/ },
+      { id: "M01_AS_OF_DATE", rx: /(?:산정기준일|기준일)\s*[:：]\s*(\d{4}[-./]\d{1,2}[-./]\d{1,2})/ },
+      { id: "M02_DEBTOR_NAME", rx: /(?:채무자|신청인|성명)\s*[:：]\s*([가-힣]{2,5})/ },
+      { id: "M02_DEBTOR_RRN", rx: /(?:주민등록번호|등록번호)\s*[:：]\s*(\d{6}-?\d{7}|\d{6}-\d\*{6})/ },
+      { id: "M02_REG_ADDR", rx: /(?:주민등록상\s*주소|등록주소)\s*[:：]\s*([^\n]+)/ },
+      { id: "M02_CURR_ADDR", rx: /(?:현주소|실거주지|주소)\s*[:：]\s*([^\n]+)/ },
+      { id: "M02_PHONE", rx: /(?:휴대전화|연락처|전화)\s*[:：]\s*(01[016789]-?\d{3,4}-?\d{4})/ },
+      { id: "M06_WORKPLACE", rx: /(?:근무처|직장명|상호)\s*[:：]\s*([^\n]+)/ },
+      { id: "M07_MONTHLY_BASE_PAY", rx: /(?:월\s*순급여|월급여|실수령액|월\s*영업순소득)\s*[:：]\s*([\d,]+)\s*원?/, num: true },
+      { id: "M07_ANNUAL_BONUS", rx: /(?:연간\s*상여금|상여금\s*합계)\s*[:：]\s*([\d,]+)\s*원?/, num: true },
+      { id: "M04_FAMILY_SIZE", rx: /(?:부양가족\s*포함\s*가구원|총\s*인원|가구원수)\s*[:：]\s*(\d+)\s*명?/, num: true },
+      { id: "M12_LEASE_DEPOSIT", rx: /(?:임차보증금|보증금)\s*[:：]\s*([\d,]+)\s*원?/, num: true },
+      { id: "M13_REFUND_ACCOUNT", rx: /(?:환급계좌|계좌번호)\s*[:：]\s*([^\n]+)/ },
+      { id: "M18_REPAY_MONTHS", rx: /(?:변제기간)\s*[:：]\s*(\d+)\s*개월/, num: true },
+      { id: "M16_INSOLVENCY_NARRATIVE", rx: /(?:채무증대\s*경위|신청\s*사유|지급불능\s*경위)\s*[:：]\s*([^\n]+)/ }
+    ];
+
+    patterns.forEach(p => {
+      const found = findLine(p.rx);
+      if (found) {
+        let val = found.match[1].trim();
+        if (p.num) val = Number(val.replace(/,/g, ""));
+        hits.push({
+          fieldId: p.id,
+          value: val,
+          sourceRef: `${fileName} (L${found.lineNo}: "${found.lineText.slice(0, 42)}")`,
+          lineNo: found.lineNo
+        });
+      }
+    });
+
+    // 채권자 행 추출 ([채권] 채권자명 | 원인 | 원금 | 이자 | 주소)
+    const creditors = [];
+    lines.forEach((ln, idx) => {
+      const cm = ln.match(/^\[채권\]\s*([^|]+)\|([^|]+)\|([\d,]+)\|([\d,]+)\|?(.*)$/);
+      if (cm) {
+        creditors.push({
+          no: String(creditors.length + 1),
+          name: cm[1].trim(),
+          cause: cm[2].trim(),
+          principal: Number(cm[3].replace(/,/g, "")),
+          interest: Number(cm[4].replace(/,/g, "")),
+          address: (cm[5] || "").trim(),
+          sourceRef: `${fileName} (L${idx + 1})`
+        });
+      }
+    });
+    if (creditors.length > 0) {
+      hits.push({
+        fieldId: "M09_CREDITORS_JSON",
+        value: creditors,
+        sourceRef: `${fileName} (채권 내역 ${creditors.length}건 추출)`,
+        lineNo: 1
+      });
+    }
+
+    // 재산 행 추출 ([재산] 종류 | 명칭·상세 | 금액 | 압류유무)
+    const assets = [];
+    lines.forEach((ln, idx) => {
+      const am = ln.match(/^\[재산\]\s*([^|]+)\|([^|]+)\|([\d,]+)\|?(.*)$/);
+      if (am) {
+        assets.push({
+          category: am[1].trim(),
+          detail: am[2].trim(),
+          amount: Number(am[3].replace(/,/g, "")),
+          seized: (am[4] || "무").trim(),
+          sourceRef: `${fileName} (L${idx + 1})`
+        });
+      }
+    });
+    if (assets.length > 0) {
+      hits.push({
+        fieldId: "M11_ASSETS_JSON",
+        value: assets,
+        sourceRef: `${fileName} (재산 내역 ${assets.length}건 추출)`,
+        lineNo: 1
+      });
+    }
+
+    return hits;
+  }
+};
+
+/* ============================================================================
+ * 6. DOCUMENT RENDERING ENGINE (원문 양식 구조 보존 + 빨간 [[알 수 없음]] 표기)
+ * ============================================================================ */
+function esc(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function unk() {
+  return `<span class="unknown-token">[[알 수 없음]]</span>`;
+}
+
+function fmtWon(n) {
+  if (n === null || n === undefined || !Number.isFinite(Number(n))) return unk();
+  return `${Number(n).toLocaleString("ko-KR")}원`;
+}
+
+function fmtNum(n) {
+  if (n === null || n === undefined || !Number.isFinite(Number(n))) return unk();
+  return Number(n).toLocaleString("ko-KR");
+}
+
+function valHtml(caseData, fid, suffix = "") {
+  const rec = caseData.fields[fid];
+  if (!rec || rec.status === "missing" || rec.status === "conflict") return unk();
+  if (rec.status === "not_applicable") return "해당사항 없음";
+  if (rec.value === "" || rec.value === null || rec.value === undefined) return unk();
+  const def = FIELD_DICTIONARY[fid];
+  if (def && def.type === "number") return fmtNum(rec.value) + suffix;
+  return esc(rec.value) + suffix;
+}
+
+const DocumentRenderer = {
+  renderForm(formId, caseData, calc) {
+    const form = FORM_REGISTRY.find(f => f.id === formId);
+    if (!form) return `<div class="a4-sheet"><p class="red-text">양식 정의를 찾을 수 없습니다.</p></div>`;
+    if (form.status === "source_needed") {
+      return `<div class="a4-sheet">
+        <h1>${esc(form.name)}</h1>
+        <p class="red-text">[원본 확보 필요] ${esc(form.sourceRef)}</p>
+        <p>편람 본문에 전산양식 명칭만 기재되어 있고 원문 양식 전문이 수록되지 않아 임의 서식을 생성하지 않았습니다.</p>
+      </div>`;
+    }
+
+    const v = (fid, sfx = "") => valHtml(caseData, fid, sfx);
+    const creditors = Array.isArray(caseData.fields["M09_CREDITORS_JSON"]?.value) ? caseData.fields["M09_CREDITORS_JSON"].value : [];
+    const assets = Array.isArray(caseData.fields["M11_ASSETS_JSON"]?.value) ? caseData.fields["M11_ASSETS_JSON"].value : [];
+
+    switch (formId) {
+      case "R01":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 1] 회생위원 직무편람 제5편 333~334면</div>
+          <h1>개인회생절차개시신청서</h1>
+          <table>
+            <tr><th rowspan="4" style="width:15%;">신청인<br>(채무자)</th><th style="width:18%;">성 명</th><td style="width:27%;">${v("M02_DEBTOR_NAME")}</td><th style="width:18%;">주민등록번호</th><td>${v("M02_DEBTOR_RRN")}</td></tr>
+            <tr><th>주민등록상 주소</th><td colspan="3">${v("M02_REG_ADDR")}</td></tr>
+            <tr><th>현 주 소</th><td colspan="3">${v("M02_CURR_ADDR")}</td></tr>
+            <tr><th>휴대전화</th><td>${v("M02_PHONE")}</td><th>이메일</th><td>${v("M02_EMAIL")}</td></tr>
+            <tr><th rowspan="2">대리인</th><th>성 명</th><td>${v("M03_AGENT_NAME")}</td><th>사무실·연락처</th><td>${v("M03_AGENT_ADDR")}</td></tr>
+            <tr><td colspan="4" style="font-size:8.5pt;">※ 대리인 없이 채무자 본인이 직접 신청하는 경우 대리인란은 '해당사항 없음'으로 처리합니다.</td></tr>
+          </table>
+          <h2>신 청 취 지</h2>
+          <p>“신청인에 대하여 개인회생절차를 개시한다.”라는 결정을 구합니다.</p>
+          <h2>신 청 이 유</h2>
+          <p>1. 신청인은 첨부한 개인회생채권자목록 기재와 같은 채무(총합계 ${fmtWon(calc.totalDebt)})를 부담하고 있으나, 수입 및 재산이 별지 수입 및 지출에 관한 목록과 재산목록에 기재된 바와 같으므로, 파산의 원인사실이 발생하였습니다(또는 생길 염려가 있습니다).</p>
+          <p>   소득구분: <strong>${v("M06_INCOME_TYPE")}</strong> (채무자 회생 및 파산에 관한 법률 제595조 기각사유 없음)</p>
+          <p>2. 신청인은 각 회생채권자에 대한 채무 전액의 변제가 곤란하므로, 현시점에서 계획하고 있는 변제예정액은 <strong>${v("M18_REPAY_MONTHS", "개월")}</strong>간 월 <strong>${fmtWon(calc.monthlyDisposable)}</strong>씩이고, 변제개시 및 매월 납입일은 <strong>${v("M18_REPAY_START_DATE")}</strong>로 하여 개시결정 시 통지되는 개인회생위원의 계좌에 입금하겠습니다.</p>
+          <p>3. 변제계획 불인가 시 적립금을 반환받을 신청인 본인 예금계좌: <strong>${v("M13_REFUND_ACCOUNT")}</strong></p>
+          <h2>첨 부 서 류</h2>
+          <p>1. 개인회생채권자목록 1통 &nbsp; 2. 재산목록 1통 &nbsp; 3. 수입 및 지출에 관한 목록 1통 &nbsp; 4. 진술서 1통 &nbsp; 5. 변제계획안 1통 &nbsp; 6. 신청인 본인 예금계좌 사본 1통</p>
+          <table>
+            <tr><th>휴대전화를 통한 정보수신 신청서</th></tr>
+            <tr><td>위 사건의 개시결정·폐지결정·면책결정·월 변제액 3개월분 연체 정보를 납부된 송달료 잔액 범위 내에서 휴대전화(<strong>${v("M02_PHONE")}</strong>) 문자메시지로 알려주실 것을 신청합니다.</td></tr>
+          </table>
+          <p class="center" style="margin-top:20px;">작성일: ${v("M01_FILING_DATE")}</p>
+          <p class="center">신청인(채무자): ${v("M02_DEBTOR_NAME")} (인)</p>
+          <p style="font-size:12pt;font-weight:700;margin-top:16px;">${v("M01_COURT")} 귀중</p>
+        </div>`;
+
+      case "R02":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 2] 신청서 첨부서류 1 (335~336면)</div>
+          <h1>개인회생채권자목록</h1>
+          <p>채무자: ${v("M02_DEBTOR_NAME")} &nbsp;|&nbsp; 채권현재액 산정기준일: <strong>${v("M01_AS_OF_DATE")}</strong> &nbsp;|&nbsp; 목록작성일: <strong>${v("M01_FILING_DATE")}</strong></p>
+          <table>
+            <tr><th style="width:34%;">채권현재액 총합계</th><th style="width:33%;">담보부 회생채권액 합계</th><th style="width:33%;">무담보 회생채권액 합계</th></tr>
+            <tr><td class="num"><strong>${creditors.length ? fmtWon(calc.totalDebt) : unk()}</strong></td><td class="num">${creditors.length ? fmtWon(calc.totalSecuredRehab) : unk()}</td><td class="num">${creditors.length ? fmtWon(calc.unsecuredDebtTotal) : unk()}</td></tr>
+          </table>
+          <table>
+            <thead>
+              <tr><th style="width:8%;">번호</th><th style="width:18%;">채권자</th><th style="width:28%;">채권의 원인 및 내용</th><th style="width:18%;">채권현재액(원금/이자)</th><th style="width:28%;">주소·연락처 및 산정근거</th></tr>
+            </thead>
+            <tbody>
+              ${creditors.length === 0
+                ? `<tr><td colspan="5" class="center">${unk()} (채권자 내역 미확인)</td></tr>`
+                : creditors.map((c, i) => `
+                  <tr>
+                    <td class="center">${esc(c.no || i + 1)}</td>
+                    <td><strong>${c.name ? esc(c.name) : unk()}</strong></td>
+                    <td>${c.cause ? esc(c.cause) : unk()}</td>
+                    <td class="num">원금: ${fmtWon(c.principal)}<br/>이자: ${fmtWon(c.interest)}</td>
+                    <td>${c.address ? esc(c.address) : unk()}<br/><span style="font-size:8.5pt;color:#444;">${esc(c.sourceRef || "부채증명서 참조")}</span></td>
+                  </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>`;
+
+      case "R03":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 3] 개인회생채권자목록 부속서류 1 (337~338면)</div>
+          <h1>별제권부 채권 및 이에 준하는 채권의 내역</h1>
+          <p>채무자: ${v("M02_DEBTOR_NAME")} &nbsp;|&nbsp; 산정기준일: ${v("M01_AS_OF_DATE")}</p>
+          <table>
+            <thead>
+              <tr><th>채권번호</th><th>채권자</th><th>① 원금 / ② 이자<br/>⑥ 목적물·환가예상액</th><th>③ 별제권 변제예상액<br/>(시가70%-선순위 한도)</th><th>④ 변제불능 예상액<br/>(담보부족액)</th><th>⑤ 담보부 회생채권액</th></tr>
+            </thead>
+            <tbody>
+              ${calc.securedComputed.length === 0
+                ? `<tr><td colspan="6" class="center">${caseData.fields["M09_SECURED_JSON"]?.status === "not_applicable" ? "해당사항 없음" : unk()}</td></tr>`
+                : calc.securedComputed.map((s, i) => `
+                  <tr>
+                    <td class="center">${esc(s.no || i + 1)}</td>
+                    <td>${esc(s.name || "")}</td>
+                    <td>원금 ${fmtWon(s.principal)} / 이자 ${fmtWon(s.interest)}<br/>목적물: ${esc(s.collateral || "[[알 수 없음]]")} (시가 ${fmtWon(s.marketValue)})</td>
+                    <td class="num">${fmtWon(s.expectedPay)}</td>
+                    <td class="num">${fmtWon(s.deficit)}</td>
+                    <td class="num">${fmtWon(s.securedRehabAmt)}</td>
+                  </tr>`).join("")}
+              <tr><th colspan="3">합 계</th><td class="num">${fmtWon(calc.totalSecuredExpected)}</td><td class="num">${fmtWon(calc.totalSecuredDeficit)}</td><td class="num">${fmtWon(calc.totalSecuredRehab)}</td></tr>
+            </tbody>
+          </table>
+        </div>`;
+
+      case "R04":
+      case "R05":
+      case "R06": {
+        const mapField = formId === "R04" ? "M09_DISPUTED_JSON" : (formId === "R05" ? "M09_ASSIGNMENT_JSON" : "M09_CREDITORS_JSON");
+        const rec = caseData.fields[mapField];
+        const statusTxt = rec?.status === "not_applicable" ? "해당사항 없음" : (Array.isArray(rec?.value) && rec.value.length > 0 ? JSON.stringify(rec.value) : unk());
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">${esc(form.code)} ${esc(form.sourceRef)}</div>
+          <h1>${esc(form.name)}</h1>
+          <p>채무자: ${v("M02_DEBTOR_NAME")} &nbsp;|&nbsp; 작성일: ${v("M01_FILING_DATE")}</p>
+          <table>
+            <tr><th style="width:20%;">기재 내역</th><td>${statusTxt}</td></tr>
+          </table>
+        </div>`;
+      }
+
+      case "R07":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 7] 신청서 첨부서류 2 (342~343면)</div>
+          <h1>재 산 목 록</h1>
+          <p>채무자: ${v("M02_DEBTOR_NAME")} &nbsp;|&nbsp; 작성일: ${v("M01_FILING_DATE")}</p>
+          <table>
+            <thead>
+              <tr><th style="width:18%;">재산 명칭</th><th style="width:20%;">금액 또는 시가</th><th style="width:12%;">압류유무</th><th>비고 (금융기관·계좌·소재지·환가예상액 등)</th></tr>
+            </thead>
+            <tbody>
+              ${assets.length === 0
+                ? `<tr><td colspan="4" class="center">${caseData.fields["M11_ASSETS_JSON"]?.status === "not_applicable" ? "보유 재산 없음 (0원)" : unk()}</td></tr>`
+                : assets.map(a => `
+                  <tr>
+                    <td class="center"><strong>${esc(a.category || "기타")}</strong></td>
+                    <td class="num">${fmtWon(a.amount)}</td>
+                    <td class="center">${esc(a.seized || "무")}</td>
+                    <td>${esc(a.detail || "")}</td>
+                  </tr>`).join("")}
+              <tr><th>재산 합계</th><td class="num"><strong>${fmtWon(calc.assetTotal)}</strong></td><td colspan="2"></td></tr>
+              <tr><th>면제재산 신청액</th><td class="num">${v("M11_EXEMPT_AMOUNT", "원")}</td><td colspan="2">주거용 임차보증금 최우선변제금 및 6개월 생계비 압류금지예금 등</td></tr>
+              <tr><th>청 산 가 치</th><td class="num"><strong>${fmtWon(calc.liquidationValue)}</strong></td><td colspan="2">재산 합계액에서 면제재산 결정신청금액을 공제한 금액</td></tr>
+            </tbody>
+          </table>
+        </div>`;
+
+      case "R08":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 8] 신청서 첨부서류 3 (344~346면)</div>
+          <h1>수입 및 지출에 관한 목록</h1>
+          <h2>Ⅰ. 현재의 수입목록</h2>
+          <table>
+            <tr><th style="width:20%;">소득구분</th><td style="width:30%;">${v("M06_INCOME_TYPE")}</td><th style="width:20%;">근무처·업종·기간</th><td>${v("M06_WORKPLACE")}</td></tr>
+            <tr><th>월 순급여(순소득)</th><td class="num">${v("M07_MONTHLY_BASE_PAY", "원")}</td><th>연간 상여금·수당</th><td class="num">${v("M07_ANNUAL_BONUS", "원")}</td></tr>
+            <tr><th>연 환산 수입</th><td class="num">${calc.monthlyAvgIncome !== null ? fmtWon(calc.monthlyAvgIncome * 12) : unk()}</td><th>월 평균 수입(올림)</th><td class="num"><strong>${fmtWon(calc.monthlyAvgIncome)}</strong></td></tr>
+          </table>
+          <h2>Ⅱ. 변제계획 수행 시의 예상지출목록</h2>
+          <table>
+            <tr><th style="width:26%;">채무자 및 피부양자 수</th><td>${v("M04_FAMILY_SIZE", "명")}</td><th style="width:26%;">기준 중위소득 60%</th><td class="num">${fmtWon(calc.median60)}</td></tr>
+            <tr><th>추가 생계비 신청액</th><td class="num">${v("M08_EXTRA_LIVING_COST", "원")}</td><th>인정 생계비 합계</th><td class="num"><strong>${fmtWon(calc.recognizedLiving)}</strong></td></tr>
+            <tr><th>추가지출 사유</th><td colspan="3">${v("M08_EXTRA_LIVING_REASON")}</td></tr>
+          </table>
+          <h2>Ⅲ. 가족관계</h2>
+          <table>
+            <tr><th style="width:22%;">가족관계 및 부양 내역</th><td>${v("M04_FAMILY_DETAIL")}</td></tr>
+          </table>
+        </div>`;
+
+      case "R09":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 9] 신청서 첨부서류 4 (347~348면)</div>
+          <h1>진 술 서</h1>
+          <table>
+            <tr><th style="width:24%;">Ⅰ. 최종학력·경력</th><td>최종학력: ${v("M06_EDUCATION")}<br/>현 직장·경력: ${v("M06_WORKPLACE")}</td></tr>
+            <tr><th>Ⅱ. 현재 주거상황</th><td>주거형태: ${v("M05_HOUSING_TYPE")}<br/>임차보증금: ${v("M12_LEASE_DEPOSIT", "원")} / 상세: ${v("M12_LEASE_DETAIL")}</td></tr>
+            <tr><th>Ⅲ-1. 소송·압류 경험</th><td>${v("M15_LITIGATION_HISTORY")}</td></tr>
+            <tr><th>Ⅲ-2. 절차에 이르게 된 사정</th><td>${v("M16_INSOLVENCY_CAUSE_TAGS")}</td></tr>
+            <tr><th>Ⅲ-3. 채무부담 상세경위</th><td style="min-height:90px;">${v("M16_INSOLVENCY_NARRATIVE")}</td></tr>
+            <tr><th>Ⅳ. 과거 면책절차 이력</th><td>${v("M16_PAST_DISCHARGE")}</td></tr>
+          </table>
+          <p class="center" style="margin-top:16px;">${v("M01_FILING_DATE")} &nbsp;&nbsp; 채무자: ${v("M02_DEBTOR_NAME")} (인)</p>
+        </div>`;
+
+      case "R10":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 10] 변제계획안 및 별지 개인회생채권 변제예정액표 (349~355면)</div>
+          <h1>변 제 계 획 (안)</h1>
+          <p>사건: ${v("M01_CASE_NO")} 개인회생 &nbsp;|&nbsp; 채무자: ${v("M02_DEBTOR_NAME")} &nbsp;|&nbsp; 대리인: ${v("M03_AGENT_NAME")}</p>
+          <p><strong>1. 변제기간 및 변제일:</strong> ${v("M18_REPAY_START_DATE")}부터 <strong>${v("M18_REPAY_MONTHS", "개월")}</strong>간</p>
+          <p><strong>2. 변제에 제공되는 소득:</strong> ${v("M06_INCOME_TYPE")} (${v("M06_WORKPLACE")})</p>
+          <table>
+            <tr><th>① 월 평균 수입</th><th>② 월 평균 인정생계비</th><th>③ 월 평균 가용소득 (①-②)</th><th>④ 변제횟수</th><th>⑤ 총 가용소득 (③×④)</th></tr>
+            <tr><td class="num">${fmtWon(calc.monthlyAvgIncome)}</td><td class="num">${fmtWon(calc.recognizedLiving)}</td><td class="num"><strong>${fmtWon(calc.monthlyDisposable)}</strong></td><td class="center">${v("M18_REPAY_MONTHS", "회")}</td><td class="num"><strong>${fmtWon(calc.totalRepayment)}</strong></td></tr>
+          </table>
+          <p><strong>6. 일반 개인회생채권에 대한 변제:</strong> 각 일반 개인회생채권의 [원금] 액수를 기준으로 월 평균 가용소득을 안분(원 미만 올림)하여 변제한다. 월 변제예정(유보)액 합계는 <strong>${fmtWon(calc.sumMonthlySched)}</strong>, 총 변제예정(유보)액은 <strong>${fmtWon(calc.sumTotalSched)}</strong>이다.</p>
+          <p><strong>8. 변제금원의 회생위원에 대한 임치 및 지급:</strong> 채무자는 개시결정 시 통지되는 개인회생위원의 예금계좌에 순차 임치한다.</p>
+          <h2>[별지] 개인회생채권 변제예정액표</h2>
+          <table>
+            <thead>
+              <tr><th>채권번호</th><th>채권자</th><th>(D) 개인회생채권액(원금)<br/>확정 / 미확정</th><th>(E) 월 변제예정(유보)액<br/>확정 / 미확정</th><th>(F) 총 변제예정(유보)액<br/>확정 / 미확정</th></tr>
+            </thead>
+            <tbody>
+              ${calc.scheduleRows.length === 0
+                ? `<tr><td colspan="5" class="center">${unk()}</td></tr>`
+                : calc.scheduleRows.map(r => `
+                  <tr>
+                    <td class="center">${esc(r.no)}</td>
+                    <td>${esc(r.name)}</td>
+                    <td class="num">${fmtNum(r.confirmedPrincipal)} / ${fmtNum(r.unconfirmedPrincipal)}</td>
+                    <td class="num">${fmtNum(r.mConf)} / ${fmtNum(r.mUnconf)}</td>
+                    <td class="num">${fmtNum(r.tConf)} / ${fmtNum(r.tUnconf)}</td>
+                  </tr>`).join("")}
+              <tr><th colspan="2">총 계</th><td class="num"><strong>(G) ${fmtWon(calc.sumAllP)}</strong></td><td class="num"><strong>(H) ${fmtWon(calc.sumMonthlySched)}</strong></td><td class="num"><strong>(I) ${fmtWon(calc.sumTotalSched)}</strong></td></tr>
+            </tbody>
+          </table>
+          <table>
+            <tr><th>변제율 (원금 대비)</th><td class="center"><strong>${calc.repayRatePct !== null ? calc.repayRatePct + "%" : unk()}</strong></td><th>(J) 청산가치</th><td class="num">${fmtWon(calc.liquidationValue)}</td><th>(L) 현재가치(참고)</th><td class="num">${fmtWon(calc.presentValue)}</td></tr>
+          </table>
+          <p class="center" style="margin-top:14px;">${v("M01_FILING_DATE")} &nbsp; 채무자 ${v("M02_DEBTOR_NAME")} (인) &nbsp; / &nbsp; ${v("M01_COURT")} 귀중</p>
+        </div>`;
+
+      case "R11":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 11] 면제재산결정신청서 (356~357면)</div>
+          <h1>면제재산결정신청서</h1>
+          <p>사건: ${v("M01_CASE_NO")} 개인회생 &nbsp;|&nbsp; 신청인(채무자): ${v("M02_DEBTOR_NAME")}</p>
+          <p>신청인은 채무자 회생 및 파산에 관한 법률 제580조 제3항, 제1항 제1호, 제383조 제2항에 따라 채무자 소유의 별지 목록 기재 재산(<strong>${v("M11_EXEMPT_AMOUNT", "원")}</strong>)을 면제재산으로 정한다는 결정을 구합니다.</p>
+          <table>
+            <tr><th style="width:28%;">면제재산 신청 금액</th><td><strong>${v("M11_EXEMPT_AMOUNT", "원")}</strong></td></tr>
+            <tr><th>주택임대차계약 내용</th><td>보증금: ${v("M12_LEASE_DEPOSIT", "원")}<br/>상세내역: ${v("M12_LEASE_DETAIL")}</td></tr>
+          </table>
+          <p class="center" style="margin-top:20px;">${v("M01_FILING_DATE")} &nbsp; 신청인(채무자) ${v("M02_DEBTOR_NAME")} (인) &nbsp; / &nbsp; ${v("M01_COURT")} 귀중</p>
+        </div>`;
+
+      case "R12":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 12 & 12-1] 회생위원 업무수행결과 보고서 (358~359면)</div>
+          <h1>회생위원 업무수행결과 보고서</h1>
+          <p>사건: ${v("M01_CASE_NO")} 개인회생 &nbsp;|&nbsp; 채무자: ${v("M02_DEBTOR_NAME")} (${v("M02_DEBTOR_RRN")}) &nbsp;|&nbsp; 회생위원: ${v("M03_COMMISSIONER")}</p>
+          <table>
+            <tr><th style="width:24%;">총 채무액</th><td class="num">${fmtWon(calc.totalDebt)}</td><th style="width:24%;">총 변제예정액 / 변제율</th><td class="num">${fmtWon(calc.sumTotalSched)} (${calc.repayRatePct !== null ? calc.repayRatePct + "%" : unk()})</td></tr>
+            <tr><th>청산가치</th><td class="num">${fmtWon(calc.liquidationValue)}</td><th>배우자 재산·소득 특이사항</th><td>${v("M04_SPOUSE_HAS_ASSET")}</td></tr>
+            <tr><th>소득구분 / 월 소득</th><td>${v("M06_INCOME_TYPE")} / ${fmtWon(calc.monthlyAvgIncome)}</td><th>부양가족 / 인정생계비</th><td>${v("M04_FAMILY_SIZE", "명")} / ${fmtWon(calc.recognizedLiving)}</td></tr>
+          </table>
+          <p class="center" style="margin-top:20px;">${v("M01_FILING_DATE")} &nbsp; 회생위원 ${v("M03_COMMISSIONER")} (인) &nbsp; / &nbsp; ${v("M01_COURT")} 귀중</p>
+        </div>`;
+
+      case "R13":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[양식 13] 회생위원의 채권자집회 전 보고서 (360~361면)</div>
+          <h1>회생위원 채권자집회 전 보고서</h1>
+          <p>사건번호: ${v("M01_CASE_NO")} &nbsp;|&nbsp; 채무자: ${v("M02_DEBTOR_NAME")}</p>
+          <p>1. 채무자의 월 평균 수입은 ${fmtWon(calc.monthlyAvgIncome)}이며, ${v("M18_REPAY_MONTHS", "개월")}간 총 변제예정액은 ${fmtWon(calc.sumTotalSched)}이다.</p>
+          <p>2. 개인회생채권자들이 채무자가 파산하는 때에 배당받을 총액(청산가치)은 ${fmtWon(calc.liquidationValue)}이다.</p>
+          <p>3. 결론: 법 제614조 제1항 제4호 및 제2항 각 호의 변제계획인가요건 충족 여부를 보고합니다.</p>
+          <p class="center" style="margin-top:20px;">${v("M01_FILING_DATE")} &nbsp; 회생위원 ${v("M03_COMMISSIONER")} (인) &nbsp; / &nbsp; ${v("M01_COURT")} 귀중</p>
+        </div>`;
+
+      case "B05":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[서식 5·6·7] 개인파산관재인 직무편람 4판 부록 187~189면</div>
+          <h1>파산관재인 인감신고 및 보관방법 지정신청서</h1>
+          <table>
+            <tr><th style="width:24%;">사건번호</th><td>${v("M01_CASE_NO")} 파산선고</td><th style="width:24%;">파산선고일시</th><td>${v("M01_BANKRUPTCY_DATE")}</td></tr>
+            <tr><th>파산자(채무자)</th><td>${v("M02_DEBTOR_NAME")} (${v("M02_DEBTOR_RRN")})</td><th>파산관재인</th><td>${v("M03_TRUSTEE_NAME")}</td></tr>
+            <tr><th>현금·임치금 보관방법</th><td colspan="3">${v("B_SEAL_BANK")}</td></tr>
+          </table>
+          <p>위 사건의 파산관재인 직무를 집행하기 위하여 사용할 인감을 신고하며, 파산재단에 속하는 현금 및 환가대금의 보관방법 지정을 신청합니다.</p>
+          <p class="center" style="margin-top:20px;">${v("M01_FILING_DATE")} &nbsp; 파산관재인 ${v("M03_TRUSTEE_NAME")} (인) &nbsp; / &nbsp; ${v("M01_COURT")} 귀중</p>
+        </div>`;
+
+      case "B25":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[서식 25] 파산채권 시·부인표 (부록 239~242면)</div>
+          <h1>파 산 채 권 시 · 부 인 표</h1>
+          <p>사건번호: ${v("M01_CASE_NO")} &nbsp;|&nbsp; 파산자: ${v("M02_DEBTOR_NAME")} &nbsp;|&nbsp; 채권조사기일: ${v("M01_FIRST_MEETING_DATE")}</p>
+          <table>
+            <thead>
+              <tr><th>채권번호</th><th>채권자명</th><th>신고·기재 원금</th><th>신고·기재 이자</th><th>관재인 시인액</th><th>이의·부인액 및 사유</th></tr>
+            </thead>
+            <tbody>
+              ${creditors.length === 0
+                ? `<tr><td colspan="6" class="center">${unk()}</td></tr>`
+                : creditors.map((c, i) => `
+                  <tr>
+                    <td class="center">${esc(c.no || i + 1)}</td>
+                    <td>${esc(c.name || "")}</td>
+                    <td class="num">${fmtWon(c.principal)}</td>
+                    <td class="num">${fmtWon(c.interest)}</td>
+                    <td class="num">${fmtWon(Number(c.principal || 0) + Number(c.interest || 0))}</td>
+                    <td>${esc(c.cause || "이의 없음")}</td>
+                  </tr>`).join("")}
+            </tbody>
+          </table>
+          <p class="center" style="margin-top:16px;">${v("M01_FILING_DATE")} &nbsp; 파산관재인 ${v("M03_TRUSTEE_NAME")} (인)</p>
+        </div>`;
+
+      case "B32":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[서식 32·41] 최후배당허가 및 임무종료 계산보고서 (부록 254~268면)</div>
+          <h1>최후배당허가 및 임무종료에 따른 계산보고서</h1>
+          <table>
+            <tr><th style="width:28%;">파산재단 환가대금 합계</th><td class="num">${v("B_ESTATE_REALIZED", "원")}</td><th style="width:28%;">예납금 재단편입액</th><td class="num">${v("B_ADVANCE_FEE", "원")}</td></tr>
+            <tr><th>파산관재인 보수결정액</th><td class="num">${v("B_TRUSTEE_FEE", "원")}</td><th>재단채권 변제액</th><td class="num">${v("B_ESTATE_CLAIMS_PAID", "원")}</td></tr>
+            <tr><th>최후배당 가능 재원</th><td colspan="3" class="num"><strong>${fmtWon(calc.distPool)}</strong></td></tr>
+          </table>
+          <p>위와 같이 파산재단의 환가, 재단채권 변제 및 최후배당 계산 내역을 보고합니다.</p>
+          <p class="center" style="margin-top:18px;">${v("M01_FILING_DATE")} &nbsp; 파산관재인 ${v("M03_TRUSTEE_NAME")} (인) &nbsp; / &nbsp; ${v("M01_COURT")} 귀중</p>
+        </div>`;
+
+      case "BE01":
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">[제3부 e-Form] 파산관재인 보고서 전자양식 요약 (139~157면)</div>
+          <h1>파 산 관 재 인 보 고 서 (e-Form)</h1>
+          <table>
+            <tr><th style="width:22%;">사건번호</th><td>${v("M01_CASE_NO")}</td><th style="width:22%;">파산선고일시</th><td>${v("M01_BANKRUPTCY_DATE")}</td></tr>
+            <tr><th>파산자</th><td>${v("M02_DEBTOR_NAME")} (${v("M02_DEBTOR_RRN")})</td><th>신청대리인</th><td>${v("M03_AGENT_NAME")}</td></tr>
+            <tr><th>실거주지</th><td colspan="3">${v("M02_CURR_ADDR")}</td></tr>
+            <tr><th>직업·월수입</th><td>${v("M06_WORKPLACE")} / ${fmtWon(calc.monthlyAvgIncome)}</td><th>가족·주거</th><td>${v("M04_FAMILY_SIZE", "명")} / ${v("M05_HOUSING_TYPE")}</td></tr>
+            <tr><th>파산채권 총액</th><td class="num">${fmtWon(calc.totalDebt)}</td><th>현 보유재산 합계</th><td class="num">${fmtWon(calc.assetTotal)}</td></tr>
+            <tr><th>파산 시기 및 원인</th><td colspan="3">${v("M16_INSOLVENCY_NARRATIVE")}</td></tr>
+            <tr><th>면책 허부 의견</th><td colspan="3">${v("B_DISCHARGE_OPINION")}</td></tr>
+          </table>
+          <p class="center" style="margin-top:18px;">${v("M01_FILING_DATE")} &nbsp; 파산관재인 ${v("M03_TRUSTEE_NAME")} (인) &nbsp; / &nbsp; ${v("M01_COURT")} 귀중</p>
+        </div>`;
+
+      default:
+        return `<div class="a4-sheet">
+          <div style="font-size:9pt;color:#444;">${esc(form.code)} ${esc(form.sourceRef)}</div>
+          <h1>${esc(form.name)}</h1>
+          <p>관할법원: ${v("M01_COURT")} &nbsp;|&nbsp; 사건번호: ${v("M01_CASE_NO")} &nbsp;|&nbsp; 작성일: ${v("M01_FILING_DATE")}</p>
+          <table>
+            ${form.fields.map(fid => `<tr><th style="width:30%;">${esc(FIELD_DICTIONARY[fid]?.label || fid)}</th><td>${v(fid)}</td></tr>`).join("")}
+          </table>
+          <p class="center" style="margin-top:20px;">작성주체(${esc(form.author)}): ${form.author.includes("관재인") ? v("M03_TRUSTEE_NAME") : (form.author.includes("회생위원") ? v("M03_COMMISSIONER") : v("M02_DEBTOR_NAME"))} (인)</p>
+        </div>`;
+    }
+  }
+};
+
+/* ============================================================================
+ * 7. APPLICATION STATE & UI CONTROLLER
+ * ============================================================================ */
+const App = {
+  state: {
+    cases: [],
+    activeCaseId: null,
+    activeMenu: "builder", // cases | profile | builder | library | files | consult | settings
+    step: 1, // 1..5
+    dirty: false,
+    // Step 1 filters
+    formSearch: "",
+    formCatFilter: "ALL",
+    previewFormId: "R01",
+    // Step 3 viewer
+    selectedFileId: null,
+    highlightLine: null,
+    step3LeftTab: "files", // files | viewer | manual
+    // Step 4 filter
+    onlyMissingFilter: false,
+    // Step 5 viewer
+    step5LeftTab: "data", // data | files
+    activeDocTabId: null,
+    zoomPct: 92
+  },
+
+  createNewCaseObject(title = "신규 도산사건", proc = "개인회생") {
+    const id = "CASE_" + Date.now().toString(36).toUpperCase();
+    const today = new Date().toISOString().slice(0, 10);
+    return {
+      internalId: id,
+      title,
+      procedure: proc,
+      selectedFormIds: proc === "개인회생" ? ["R01", "R02", "R07", "R08", "R09", "R10"] : ["B05", "B08", "BE01", "B25"],
+      fields: {
+        "M01_COURT": { value: LEGAL_RULES.jurisdictionDefault, status: "manual", sourceRefs: ["기본 관할 설정"], asOf: today, updatedAt: today },
+        "M01_FILING_DATE": { value: today, status: "manual", sourceRefs: ["작성일 기본값"], asOf: today, updatedAt: today },
+        "M01_AS_OF_DATE": { value: today, status: "manual", sourceRefs: ["기준일 기본값"], asOf: today, updatedAt: today }
+      },
+      files: [],
+      consultations: [],
+      generatedSnapshots: [], // { snapshotId, createdAt, formIds, htmlByForm, issues, submitted }
+      history: [{ at: new Date().toLocaleString("ko-KR"), action: "사건 최초 생성" }]
+    };
+  },
+
+  async init() {
+    await StorageEngine.init();
+    const loaded = await StorageEngine.loadAllCases();
+    if (loaded.length > 0) {
+      this.state.cases = loaded;
+      this.state.activeCaseId = loaded[0].internalId;
+    } else {
+      const sample = this.createNewCaseObject("가상사건 01 (개인회생 신청 전)", "개인회생");
+      this.state.cases = [sample];
+      this.state.activeCaseId = sample.internalId;
+      await StorageEngine.saveCase(sample);
+    }
+    this.initSplitter();
+    this.render();
+  },
+
+  getCurrentCase() {
+    return this.state.cases.find(c => c.internalId === this.state.activeCaseId) || this.state.cases[0];
+  },
+
+  markDirty(reason) {
+    this.state.dirty = true;
+    const c = this.getCurrentCase();
+    if (c && reason) {
+      c.history.unshift({ at: new Date().toLocaleString("ko-KR"), action: reason });
+      if (c.history.length > 40) c.history.pop();
+    }
+    this.updateTopBar();
+  },
+
+  async saveCurrentCase(notify = false) {
+    const c = this.getCurrentCase();
+    if (!c) return;
+    await StorageEngine.saveCase(c);
+    this.state.dirty = false;
+    this.updateTopBar();
+    if (notify) alert(`사건 [${c.title}] 데이터가 로컬 저장소(IndexedDB)에 안전하게 저장되었습니다.`);
+  },
+
+  async switchCase(targetId) {
+    if (targetId === this.state.activeCaseId) return;
+    if (this.state.dirty) {
+      const ok = confirm("현재 사건에 저장하지 않은 변경사항이 있습니다. 저장 후 전환하시겠습니까?\n(취소를 누르면 변경사항을 폐기하고 전환합니다)");
+      if (ok) await this.saveCurrentCase(false);
+      else {
+        const fresh = await StorageEngine.loadAllCases();
+        if (fresh.length) this.state.cases = fresh;
+        this.state.dirty = false;
+      }
+    }
+    this.state.activeCaseId = targetId;
+    const c = this.getCurrentCase();
+    this.state.previewFormId = c.selectedFormIds[0] || (c.procedure === "개인회생" ? "R01" : "B05");
+    this.state.selectedFileId = c.files[0]?.id || null;
+    this.state.activeDocTabId = c.selectedFormIds[0] || null;
+    this.render();
+  },
+
+  setMenu(menuKey) {
+    this.state.activeMenu = menuKey;
+    this.render();
+  },
+
+  setStep(stepNum) {
+    if (stepNum < 1 || stepNum > 5) return;
+    const spread = document.getElementById("spreadContainer");
+    spread.classList.add("spread-flip-anim");
+    setTimeout(() => spread.classList.remove("spread-flip-anim"), 190);
+    this.state.activeMenu = "builder";
+    this.state.step = stepNum;
+    if (stepNum === 5) {
+      const c = this.getCurrentCase();
+      if (!this.state.activeDocTabId || !c.selectedFormIds.includes(this.state.activeDocTabId)) {
+        this.state.activeDocTabId = c.selectedFormIds[0] || null;
+      }
+    }
+    this.render();
+  },
+
+  prevStep() { this.setStep(this.state.step - 1); },
+  nextStep() {
+    if (this.state.step === 4) {
+      this.generateDocuments();
+      return;
+    }
+    this.setStep(this.state.step + 1);
+  },
+
+  // Field mutation with status tracking
+  setFieldValue(fid, val, status = "manual", sourceRef = "직접 입력") {
+    const c = this.getCurrentCase();
+    const now = new Date().toISOString().slice(0, 10);
+    const prev = c.fields[fid];
+    const refs = prev?.sourceRefs ? Array.from(new Set([...prev.sourceRefs, sourceRef])) : [sourceRef];
+    c.fields[fid] = {
+      value: val,
+      status,
+      sourceRefs: refs,
+      asOf: now,
+      updatedAt: now
+    };
+    // Mark latest snapshot stale if exists
+    if (c.generatedSnapshots.length > 0) {
+      c.generatedSnapshots[0].needsRegen = true;
+    }
+    this.markDirty(`필드 수정: ${FIELD_DICTIONARY[fid]?.label || fid}`);
+    this.render();
+  },
+
+  resolveConflict(fid, chosenValue, chosenSource) {
+    this.setFieldValue(fid, chosenValue, "verified", chosenSource + " (충돌 확정)");
+  },
+
+  // File handling (Step 3 & 4)
+  async handleFiles(fileList) {
+    const c = this.getCurrentCase();
+    for (const file of Array.from(fileList)) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      const id = "FILE_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+      let readable = false;
+      let textContent = "";
+      let parseNote = "";
+
+      if (["txt", "csv", "json", "md", "html", "xml"].includes(ext)) {
+        textContent = await file.text();
+        readable = true;
+        parseNote = "텍스트 레이어 읽기 완료";
+      } else if (ext === "pdf") {
+        // Basic ASCII/UTF-8 text stream check; honest failure for compressed/encrypted/scanned PDF without PDF.js
+        const buf = await file.arrayBuffer();
+        const raw = new TextDecoder("latin1").decode(buf);
+        if (raw.includes("/Encrypt")) {
+          readable = false;
+          parseNote = "암호화된 PDF — 읽기 실패 (수동 입력 필요)";
+        } else {
+          const matches = raw.match(/\(([^()\\]{2,80})\)/g);
+          if (matches && matches.length > 5) {
+            textContent = matches.map(s => s.slice(1, -1)).join("\n");
+            readable = true;
+            parseNote = "PDF 텍스트 스트림 부분 추출 (정밀 스캔 PDF는 수동 보완 권장)";
+          } else {
+            readable = false;
+            parseNote = "스캔 이미지 또는 압축 스트림 PDF (로컬 OCR 미탑재 — 수동 입력 필요)";
+          }
+        }
+      } else {
+        readable = false;
+        parseNote = `지원하지 않는 바이너리 형식(.${ext}) — 브라우저 단독 파서 미연결 (수동 입력 필요)`;
+      }
+
+      c.files.push({
+        id,
+        name: file.name,
+        ext,
+        size: file.size,
+        readable,
+        parseNote,
+        textContent,
+        blob: file,
+        uploadedAt: new Date().toLocaleString("ko-KR")
+      });
+      this.state.selectedFileId = id;
+    }
+    this.markDirty(`원본 자료 ${fileList.length}건 첨부`);
+    this.render();
+  },
+
+  runExtraction(isReExtract = false) {
+    const c = this.getCurrentCase();
+    const readableFiles = c.files.filter(f => f.readable && f.textContent);
+    if (readableFiles.length === 0) {
+      alert("읽기 가능한 텍스트 기반 첨부파일이 없습니다. 스캔 PDF·바이너리 파일은 [직접 입력] 탭 또는 오른쪽 빈칸에서 입력해 주세요.");
+      return;
+    }
+
+    let addedCount = 0, evidenceCount = 0, conflictCount = 0;
+    const now = new Date().toISOString().slice(0, 10);
+
+    readableFiles.forEach(file => {
+      const hits = LegalEngines.extractFromText(file.textContent, file.name);
+      hits.forEach(hit => {
+        const cur = c.fields[hit.fieldId];
+        // 빈칸이거나 missing이면 보완
+        if (!cur || cur.status === "missing" || cur.value === "" || cur.value === null) {
+          c.fields[hit.fieldId] = {
+            value: hit.value,
+            status: "extracted",
+            sourceRefs: [hit.sourceRef],
+            asOf: now,
+            updatedAt: now
+          };
+          addedCount++;
+        } else {
+          // 동일값이면 증빙만 추가
+          const same = JSON.stringify(cur.value) === JSON.stringify(hit.value);
+          if (same) {
+            if (!cur.sourceRefs.includes(hit.sourceRef)) {
+              cur.sourceRefs.push(hit.sourceRef);
+              evidenceCount++;
+            }
+          } else {
+            // 기존 확정값/직접입력값은 덮어쓰지 않고 충돌 후보로 등록
+            const cands = cur.candidates || [{ value: cur.value, sourceRef: cur.sourceRefs[0] || "기존 값", prevStatus: cur.status }];
+            if (!cands.some(x => JSON.stringify(x.value) === JSON.stringify(hit.value))) {
+              cands.push({ value: hit.value, sourceRef: hit.sourceRef });
+              cur.candidates = cands;
+              cur.status = "conflict";
+              conflictCount++;
+            }
+          }
+        }
+      });
+    });
+
+    this.markDirty(`${isReExtract ? "재추출" : "추출"} 완료 (신규 ${addedCount}건, 증빙추가 ${evidenceCount}건, 충돌 ${conflictCount}건)`);
+    this.render();
+  },
+
+  // STEP 5: Generate all selected documents even if blanks remain
+  generateDocuments() {
+    const c = this.getCurrentCase();
+    const calc = LegalEngines.computeDerived(c);
+    const issues = LegalEngines.validateCase(c, c.selectedFormIds, calc);
+    const htmlByForm = {};
+
+    c.selectedFormIds.forEach(fid => {
+      htmlByForm[fid] = DocumentRenderer.renderForm(fid, c, calc);
+    });
+
+    const snapshot = {
+      snapshotId: "SNAP_v" + (c.generatedSnapshots.length + 1),
+      createdAt: new Date().toLocaleString("ko-KR"),
+      formIds: [...c.selectedFormIds],
+      htmlByForm,
+      issues,
+      needsRegen: false,
+      submitted: false
+    };
+    c.generatedSnapshots.unshift(snapshot);
+    this.state.activeDocTabId = c.selectedFormIds[0] || null;
+    this.state.step = 5;
+    this.state.activeMenu = "builder";
+    this.markDirty(`문서 일괄 생성 (${snapshot.snapshotId}, 검토사항 ${issues.length}건)`);
+    this.render();
+  },
+
+  // Export functions (English filenames mandatory)
+  downloadActiveHtml() {
+    const c = this.getCurrentCase();
+    const snap = c.generatedSnapshots[0];
+    if (!snap) return;
+    const fid = this.state.activeDocTabId || snap.formIds[0];
+    const bodyHtml = snap.htmlByForm[fid] || "";
+    const style = document.querySelector("style").innerHTML;
+    const full = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${fid}</title><style>${style} body{background:#fff;overflow:auto;} .a4-sheet{box-shadow:none;margin:0 auto;}</style></head><body>${bodyHtml}</body></html>`;
+    this._triggerDownload(new Blob([full], { type: "text/html;charset=utf-8" }), `${c.internalId}_${fid}_v${c.generatedSnapshots.length}.html`);
+  },
+
+  downloadActiveDocxCompat() {
+    const c = this.getCurrentCase();
+    const snap = c.generatedSnapshots[0];
+    if (!snap) return;
+    const fid = this.state.activeDocTabId || snap.formIds[0];
+    const bodyHtml = snap.htmlByForm[fid] || "";
+    const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>body{font-family:"한컴 고딕","Malgun Gothic",sans-serif;} table{border-collapse:collapse;width:100%;} th,td{border:1px solid #000;padding:5px;} .unknown-token{color:#dc2626;font-weight:bold;}</style></head><body>${bodyHtml}</body></html>`;
+    this._triggerDownload(new Blob(["\ufeff" + docHtml], { type: "application/msword;charset=utf-8" }), `${c.internalId}_${fid}_v${c.generatedSnapshots.length}.doc`);
+  },
+
+  _triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
+  exportBackupJson() {
+    const c = this.getCurrentCase();
+    const clean = JSON.parse(JSON.stringify(c, (k, v) => k === "blob" ? undefined : v));
+    this._triggerDownload(new Blob([JSON.stringify(clean, null, 2)], { type: "application/json" }), `${c.internalId}_backup.json`);
+  },
+
+  importBackupJson(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const obj = JSON.parse(e.target.result);
+        if (!obj.internalId || !obj.fields) throw new Error("유효하지 않은 사건 백업 형식");
+        obj.internalId = "CASE_IMP_" + Date.now().toString(36).toUpperCase();
+        obj.title = obj.title + " (복원본)";
+        this.state.cases.unshift(obj);
+        this.state.activeCaseId = obj.internalId;
+        await StorageEngine.saveCase(obj);
+        this.render();
+        alert("백업 사건이 성공적으로 복원되었습니다.");
+      } catch (err) {
+        alert("복원 실패: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  },
+
+  /* ==========================================================================
+   * UI RENDERING
+   * ========================================================================== */
+  updateTopBar() {
+    const c = this.getCurrentCase();
+    document.getElementById("sbCaseTitle").textContent = c.title;
+    document.getElementById("sbCaseMeta").textContent = `${c.procedure} · ${c.fields["M01_CASE_NO"]?.value || "사건번호 미부여"}`;
+    document.getElementById("topCaseChip").textContent = `사건: ${c.title}`;
+    const procChip = document.getElementById("topProcChip");
+    procChip.textContent = `절차: ${c.procedure}`;
+    procChip.className = "chip " + (c.procedure === "개인회생" ? "proc-rehab" : "proc-bankrupt");
+
+    const stepNames = ["", "1. 서류 선택", "2. 필요정보 역산", "3. 자료 첨부·추출", "4. 부족정보 보완", "5. 문서 생성·검토"];
+    document.getElementById("topStepChip").textContent = this.state.activeMenu === "builder" ? `단계: ${stepNames[this.state.step]}` : `메뉴: ${this.state.activeMenu}`;
+
+    const saveChip = document.getElementById("topSaveChip");
+    saveChip.textContent = this.state.dirty ? "미저장 변경 있음" : "로컬 저장 완료";
+    saveChip.className = "chip " + (this.state.dirty ? "save-dirty" : "save-clean");
+
+    document.getElementById("bottomStepLabel").textContent = `STEP ${this.state.step} / 5`;
+    document.getElementById("btnPrevStep").disabled = this.state.step <= 1;
+    document.getElementById("btnNextStep").textContent = this.state.step === 4 ? "문서 생성하기 ▶" : "다음 ▶";
+    document.getElementById("btnNextStep").disabled = this.state.step >= 5;
+  },
+
+  renderSidebarAndStepper() {
+    const c = this.getCurrentCase();
+    const menus = [
+      { key: "cases", label: "사건관리", badge: this.state.cases.length },
+      { key: "profile", label: "개인정보·기초데이터", badge: Object.keys(c.fields).length },
+      { key: "builder", label: "문서만들기 (5단계)", badge: `S${this.state.step}` },
+      { key: "library", label: "서류목록 · 양식사전", badge: FORM_REGISTRY.length },
+      { key: "files", label: "첨부자료 보관함", badge: c.files.length },
+      { key: "consult", label: "상담내역", badge: c.consultations.length },
+      { key: "settings", label: "설정 · 법령기준", badge: "2024" }
+    ];
+    document.getElementById("navList").innerHTML = menus.map(m => `
+      <div class="nav-item ${this.state.activeMenu === m.key ? "active" : ""}" onclick="App.setMenu('${m.key}')">
+        <span>${m.label}</span>
+        <span class="nav-pill">${m.badge}</span>
+      </div>
+    `).join("");
+
+    const steps = [
+      { n: 1, label: "1.서류선택" },
+      { n: 2, label: "2.필요정보역산" },
+      { n: 3, label: "3.첨부·추출" },
+      { n: 4, label: "4.부족정보보완" },
+      { n: 5, label: "5.문서생성" }
+    ];
+    document.getElementById("topStepper").innerHTML = steps.map(s => `
+      <button class="step-pill ${this.state.activeMenu === "builder" && this.state.step === s.n ? "active" : (this.state.step > s.n ? "done" : "")}" onclick="App.setStep(${s.n})">${s.label}</button>
+    `).join("");
+  },
+
+  render() {
+    this.updateTopBar();
+    this.renderSidebarAndStepper();
+    const m = this.state.activeMenu;
+    if (m === "builder") {
+      if (this.state.step === 1) this.renderStep1();
+      else if (this.state.step === 2) this.renderStep2();
+      else if (this.state.step === 3) this.renderStep3();
+      else if (this.state.step === 4) this.renderStep4();
+      else if (this.state.step === 5) this.renderStep5();
+    } else if (m === "cases") this.renderCasesMenu();
+    else if (m === "profile") this.renderProfileMenu();
+    else if (m === "library") this.renderLibraryMenu();
+    else if (m === "files") this.renderFilesMenu();
+    else if (m === "consult") this.renderConsultMenu();
+    else if (m === "settings") this.renderSettingsMenu();
+  },
+
+  /* ---------------- STEP 1: 서류 선택 ---------------- */
+  renderStep1() {
+    const c = this.getCurrentCase();
+    const procForms = FORM_REGISTRY.filter(f => f.proc === c.procedure);
+    const cats = ["ALL", ...Array.from(new Set(procForms.map(f => f.category)))];
+    const filtered = procForms.filter(f => {
+      const catOk = this.state.formCatFilter === "ALL" || f.category === this.state.formCatFilter;
+      const q = this.state.formSearch.trim();
+      const qOk = !q || f.name.includes(q) || f.code.includes(q) || f.sourceRef.includes(q);
+      return catOk && qOk;
+    });
+
+    document.getElementById("leftHeader").innerHTML = `
+      <div>
+        <div class="pane-title">STEP 1. 작성할 서류 선택 (${c.procedure})</div>
+        <div class="pane-sub">만들 서류를 먼저 복수 선택하면 필요한 정보만 역산합니다.</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm ${c.procedure === "개인회생" ? "btn-primary" : ""}" onclick="App.switchProcedure('개인회생')">개인회생</button>
+        <button class="btn btn-sm ${c.procedure === "개인파산" ? "btn-primary" : ""}" onclick="App.switchProcedure('개인파산')">개인파산</button>
+      </div>
+    `;
+
+    const presets = WORKFLOW_PRESETS[c.procedure] || [];
+    document.getElementById("leftBody").innerHTML = `
+      <div class="card" style="background:#f8fafc;">
+        <div style="font-weight:700;font-size:12px;margin-bottom:6px;">자주 쓰는 서류 묶음 (프리셋)</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          ${presets.map((p, idx) => `<button class="btn btn-sm" onclick="App.applyPreset(${idx})">${esc(p.name)}</button>`).join("")}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input type="text" placeholder="서류명·양식번호·페이지 검색..." value="${esc(this.state.formSearch)}" oninput="App.state.formSearch=this.value;App.renderStep1();" />
+        <select style="width:170px;" onchange="App.state.formCatFilter=this.value;App.renderStep1();">
+          ${cats.map(cat => `<option value="${esc(cat)}" ${this.state.formCatFilter === cat ? "selected" : ""}>${cat === "ALL" ? "전체 업무분류" : esc(cat)}</option>`).join("")}
+        </select>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:12px;font-weight:700;">선택된 서류: <span style="color:var(--accent);">${c.selectedFormIds.length}종</span> / ${procForms.length}종</span>
+        <div style="display:flex;gap:5px;">
+          <button class="btn btn-sm" onclick="App.toggleAllForms(true)">구현양식 전체선택</button>
+          <button class="btn btn-sm" onclick="App.toggleAllForms(false)">전체해제</button>
+        </div>
+      </div>
+      ${filtered.map(f => {
+        const checked = c.selectedFormIds.includes(f.id);
+        return `<div class="card ${checked ? "card-selected" : ""}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;cursor:pointer;" onclick="App.state.previewFormId='${f.id}';App.renderStep1();">
+          <label style="display:flex;gap:8px;cursor:pointer;flex:1;">
+            <input type="checkbox" ${checked ? "checked" : ""} onclick="event.stopPropagation();App.toggleForm('${f.id}');" style="margin-top:3px;" />
+            <div>
+              <div><strong>${esc(f.code)} ${esc(f.name)}</strong></div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">주체: ${esc(f.author)} · ${esc(f.sourceRef)}</div>
+            </div>
+          </label>
+          <span class="badge ${f.status === "implemented" ? "st-manual" : "st-unavail"}">${f.status === "implemented" ? "생성가능" : "원본 확보 필요"}</span>
+        </div>`;
+      }).join("")}
+    `;
+
+    // Right Pane: Selected list + Source preview
+    const previewForm = FORM_REGISTRY.find(f => f.id === this.state.previewFormId) || procForms[0];
+    document.getElementById("rightHeader").innerHTML = `
+      <div>
+        <div class="pane-title">선택 서류 목록 및 원문 양식 미리보기</div>
+        <div class="pane-sub">선택하지 않은 서류는 임의 생성하지 않습니다.</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="App.setStep(2)">필요정보 역산하기 ▶</button>
+    `;
+
+    const relatedCandidates = Array.from(new Set(
+      c.selectedFormIds.flatMap(id => FORM_REGISTRY.find(f => f.id === id)?.related || [])
+    )).filter(id => !c.selectedFormIds.includes(id));
+
+    document.getElementById("rightBody").innerHTML = `
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px;">현재 선택된 작성 대상 (${c.selectedFormIds.length}종)</div>
+        ${c.selectedFormIds.length === 0 ? `<p class="red-text">선택된 서류가 없습니다. 왼쪽에서 1개 이상 선택하세요.</p>` : `
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${c.selectedFormIds.map(id => {
+              const f = FORM_REGISTRY.find(x => x.id === id);
+              return `<span class="chip" style="cursor:pointer;" onclick="App.state.previewFormId='${id}';App.renderStep1();">${esc(f.code)} ${esc(f.name)} <b style="color:var(--danger);margin-left:4px;" onclick="event.stopPropagation();App.toggleForm('${id}');">×</b></span>`;
+            }).join("")}
+          </div>
+        `}
+        ${relatedCandidates.length > 0 ? `
+          <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:12px;">
+            <span style="color:var(--warn);font-weight:700;">연관 서류 추천:</span>
+            ${relatedCandidates.map(id => {
+              const rf = FORM_REGISTRY.find(x => x.id === id);
+              return `<button class="btn btn-sm" style="margin:2px;" onclick="App.toggleForm('${id}')">+ ${esc(rf.code)} ${esc(rf.name)}</button>`;
+            }).join("")}
+          </div>` : ""}
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px;">양식 원문 구조 미리보기: ${esc(previewForm.code)} ${esc(previewForm.name)}</div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">출처: ${esc(previewForm.sourceRef)} | 필요 필드 ${previewForm.fields.length}개</div>
+        <div style="transform:scale(0.76);transform-origin:top left;width:131%;">
+          ${DocumentRenderer.renderForm(previewForm.id, this.createNewCaseObject("미리보기", c.procedure), LegalEngines.computeDerived(this.createNewCaseObject("미리보기", c.procedure)))}
+        </div>
+      </div>
+    `;
+  },
+
+  switchProcedure(proc) {
+    const c = this.getCurrentCase();
+    c.procedure = proc;
+    c.selectedFormIds = proc === "개인회생" ? ["R01", "R02", "R07", "R08", "R09", "R10"] : ["B05", "B08", "BE01", "B25"];
+    this.state.previewFormId = c.selectedFormIds[0];
+    this.state.formCatFilter = "ALL";
+    this.markDirty(`절차 변경: ${proc}`);
+    this.render();
+  },
+
+  applyPreset(idx) {
+    const c = this.getCurrentCase();
+    const p = WORKFLOW_PRESETS[c.procedure][idx];
+    if (!p) return;
+    c.selectedFormIds = [...p.ids];
+    this.state.previewFormId = p.ids[0];
+    this.markDirty(`프리셋 적용: ${p.name}`);
+    this.render();
+  },
+
+  toggleForm(fid) {
+    const c = this.getCurrentCase();
+    if (c.selectedFormIds.includes(fid)) c.selectedFormIds = c.selectedFormIds.filter(x => x !== fid);
+    else c.selectedFormIds.push(fid);
+    this.markDirty("서류 선택 변경");
+    this.render();
+  },
+
+  toggleAllForms(selectAll) {
+    const c = this.getCurrentCase();
+    if (selectAll) {
+      c.selectedFormIds = FORM_REGISTRY.filter(f => f.proc === c.procedure && f.status === "implemented").map(f => f.id);
+    } else {
+      c.selectedFormIds = [];
+    }
+    this.markDirty(selectAll ? "구현양식 전체 선택" : "서류 선택 전체 해제");
+    this.render();
+  },
+
+  /* ---------------- STEP 2: 필요정보 역산 ---------------- */
+  renderStep2() {
+    const c = this.getCurrentCase();
+    const deduped = LegalEngines.deduplicateRequiredFields(c.selectedFormIds);
+
+    document.getElementById("leftHeader").innerHTML = `
+      <div>
+        <div class="pane-title">STEP 2. 선택 서류별 요구 정보 (역산 원본)</div>
+        <div class="pane-sub">선택된 ${c.selectedFormIds.length}종 서류가 요구하는 개별 항목입니다.</div>
+      </div>
+    `;
+    document.getElementById("leftBody").innerHTML = c.selectedFormIds.map(fid => {
+      const form = FORM_REGISTRY.find(f => f.id === fid);
+      return `<div class="card">
+        <div style="font-weight:700;color:var(--navy-900);margin-bottom:5px;">${esc(form.code)} ${esc(form.name)}</div>
+        ${form.status === "source_needed"
+          ? `<div class="red-text">원본 확보 필요 (필드 역산 제외)</div>`
+          : `<div style="display:flex;flex-wrap:wrap;gap:4px;">
+              ${form.fields.map(id => `<span class="chip" style="font-size:11px;">${esc(FIELD_DICTIONARY[id]?.label || id)}</span>`).join("")}
+            </div>`
+        }
+      </div>`;
+    }).join("");
+
+    document.getElementById("rightHeader").innerHTML = `
+      <div>
+        <div class="pane-title">통합 필요정보 목록 (중복 제거 완료: 총 ${deduped.length}항목)</div>
+        <div class="pane-sub">기존 사건정보 재사용 후보 및 필수 증빙서류 매핑</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="App.setStep(3)">자료 첨부·추출로 이동 ▶</button>
+    `;
+    document.getElementById("rightBody").innerHTML = `
+      <table class="grid-table">
+        <thead>
+          <tr><th>통합 필드 ID / 그룹</th><th>항목명</th><th>현재 보유값 / 상태</th><th>참조 서류</th><th>권장 증빙자료</th></tr>
+        </thead>
+        <tbody>
+          ${deduped.map(f => {
+            const rec = c.fields[f.id];
+            const st = f.computed ? "computed" : (rec?.status || "missing");
+            const valDisplay = f.computed ? "<em>계산 엔진 자동산출</em>" : (rec && rec.status !== "missing" ? (Array.isArray(rec.value) ? `${rec.value.length}건 보유` : esc(rec.value)) : `<span class="red-text">미확인</span>`);
+            return `<tr>
+              <td><code>${esc(f.id)}</code><br/><span style="font-size:11px;color:var(--text-muted);">${esc(f.group)}</span></td>
+              <td><strong>${esc(f.label)}</strong>${f.required ? ` <span class="red-text">*</span>` : ""}${f.isDependency ? ` <span class="badge st-extracted">선행계산</span>` : ""}</td>
+              <td>${valDisplay}<br/><span style="font-size:10.5px;color:var(--text-muted);">${rec?.sourceRefs?.[0] ? esc(rec.sourceRefs[0]) : ""}</span></td>
+              <td>${f.requestedBy.map(id => FORM_REGISTRY.find(x => x.id === id)?.code || id).join(", ")}</td>
+              <td>${esc(f.evidence)}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
+  },
+
+  /* ---------------- STEP 3: 파일 첨부 및 추출 ---------------- */
+  renderStep3() {
+    const c = this.getCurrentCase();
+    const deduped = LegalEngines.deduplicateRequiredFields(c.selectedFormIds).filter(f => !f.computed);
+    const selFile = c.files.find(f => f.id === this.state.selectedFileId) || c.files[0];
+
+    document.getElementById("leftHeader").innerHTML = `
+      <div>
+        <div class="pane-title">STEP 3. 원본자료 첨부 · 뷰어 · 직접 입력</div>
+        <div class="pane-sub">지원 형식: TXT, CSV, JSON, MD, 텍스트형 PDF (스캔·암호화·바이너리는 정직하게 실패 표시)</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="App.runExtraction(false)">⚡ [추출] 실행</button>
+    `;
+
+    document.getElementById("leftBody").innerHTML = `
+      <div class="dropzone" id="fileDropzone" onclick="document.getElementById('fileInput').click()"
+        ondragover="event.preventDefault();this.classList.add('dragover');"
+        ondragleave="this.classList.remove('dragover');"
+        ondrop="event.preventDefault();this.classList.remove('dragover');App.handleFiles(event.dataTransfer.files);">
+        <strong>여기에 파일을 드래그앤드롭하거나 클릭하여 첨부</strong><br/>
+        <span style="font-size:11.5px;color:var(--text-muted);">다중 파일 첨부 가능 · 샘플 테스트 파일 자동 생성도 지원</span>
+        <input type="file" id="fileInput" multiple style="display:none;" onchange="App.handleFiles(this.files)" />
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div class="tab-bar" style="margin-bottom:0;">
+          <button class="tab-btn ${this.state.step3LeftTab === "files" ? "active" : ""}" onclick="App.state.step3LeftTab='files';App.renderStep3();">첨부목록 (${c.files.length})</button>
+          <button class="tab-btn ${this.state.step3LeftTab === "viewer" ? "active" : ""}" onclick="App.state.step3LeftTab='viewer';App.renderStep3();">원본 뷰어</button>
+          <button class="tab-btn ${this.state.step3LeftTab === "manual" ? "active" : ""}" onclick="App.state.step3LeftTab='manual';App.renderStep3();">직접 입력</button>
+        </div>
+        <button class="btn btn-sm" onclick="App.loadVirtualSampleFiles()">가상 테스트 자료 첨부</button>
+      </div>
+      ${this.renderStep3LeftContent(c, selFile, deduped)}
+    `;
+
+    document.getElementById("rightHeader").innerHTML = `
+      <div>
+        <div class="pane-title">추출 및 정규화 결과표 (미확인 항목은 빈칸 유지)</div>
+        <div class="pane-sub">항목을 클릭하면 왼쪽 원본 근거 위치로 이동합니다.</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="App.setStep(4)">부족정보 보완으로 ▶</button>
+    `;
+    document.getElementById("rightBody").innerHTML = this.renderFieldEditorTable(c, deduped, false);
+  },
+
+  renderStep3LeftContent(c, selFile, deduped) {
+    if (this.state.step3LeftTab === "files") {
+      if (c.files.length === 0) return `<p style="color:var(--text-muted);">첨부된 파일이 없습니다. 상단 영역에 파일을 올리거나 [가상 테스트 자료 첨부]를 눌러보세요.</p>`;
+      return c.files.map(f => `
+        <div class="card ${selFile?.id === f.id ? "card-selected" : ""}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="cursor:pointer;flex:1;" onclick="App.state.selectedFileId='${f.id}';App.state.step3LeftTab='viewer';App.renderStep3();">
+            <div><strong>${esc(f.name)}</strong> <span style="font-size:11px;color:var(--text-muted);">(${Math.round(f.size/1024*10)/10} KB)</span></div>
+            <div class="${f.readable ? "" : "red-text"}" style="font-size:11.5px;margin-top:2px;">${esc(f.parseNote)}</div>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="App.deleteFile('${f.id}')">삭제</button>
+        </div>
+      `).join("");
+    }
+    if (this.state.step3LeftTab === "viewer") {
+      if (!selFile) return `<p style="color:var(--text-muted);">선택된 파일이 없습니다.</p>`;
+      if (!selFile.readable) {
+        return `<div class="card" style="border-color:var(--danger);background:var(--danger-bg);">
+          <div class="red-text">원본 미리보기 불가: ${esc(selFile.name)}</div>
+          <p style="font-size:12px;">사유: ${esc(selFile.parseNote)}</p>
+          <button class="btn btn-sm" onclick="App.state.step3LeftTab='manual';App.renderStep3();">수동 입력 탭으로 이동</button>
+        </div>`;
+      }
+      const lines = selFile.textContent.split(/\r?\n/);
+      return `
+        <div style="font-weight:700;margin-bottom:6px;">원본: ${esc(selFile.name)}</div>
+        <div class="source-box" id="sourceBox">
+          ${lines.map((ln, idx) => `<div class="source-line ${this.state.highlightLine === idx + 1 ? "hl" : ""}" id="srcLine_${idx+1}">${String(idx+1).padStart(3,"0")} | ${esc(ln)}</div>`).join("")}
+        </div>
+      `;
+    }
+    // manual tab
+    return deduped.map(f => this.renderSingleFieldInputCard(c, f)).join("");
+  },
+
+  deleteFile(fileId) {
+    const c = this.getCurrentCase();
+    c.files = c.files.filter(f => f.id !== fileId);
+    if (this.state.selectedFileId === fileId) this.state.selectedFileId = c.files[0]?.id || null;
+    this.markDirty("첨부파일 삭제");
+    this.render();
+  },
+
+  loadVirtualSampleFiles() {
+    const c = this.getCurrentCase();
+    const sample1 = [
+      "관할법원: 서울회생법원",
+      "산정기준일: 2026-12-11",
+      "채무자: 홍길동",
+      "주민등록번호: 850315-1******",
+      "주민등록상 주소: 서울특별시 관악구 남부순환로 1800",
+      "현주소: 서울특별시 관악구 봉천로 412, 302호",
+      "휴대전화: 010-1234-5678",
+      "근무처: 주식회사 한빛물류 (물류관리 사원, 2022.03~현재)",
+      "월 순급여: 2,850,000원",
+      "부양가족 포함 가구원: 2명",
+      "임차보증금: 15,000,000원",
+      "[채권] 한국저축은행 | 2023.04.10 신용대출 20,000,000원 | 18,500,000 | 1,240,000 | 서울 중구 을지로 100",
+      "[채권] 미래카드 주식회사 | 2023.11.05 카드론 및 현금서비스 | 12,300,000 | 890,000 | 서울 종로구 종로 55",
+      "[재산] 예금 | 국민은행 보통예금(110-22-334455) | 450,000 | 무",
+      "[재산] 임차보증금 | 관악구 봉천로 412 302호 보증금 | 15,000,000 | 무"
+    ].join("\n");
+
+    c.files.push({
+      id: "FILE_VIRTUAL_" + Date.now().toString(36),
+      name: "가상_부채증명서_및_급여명세_요약.txt",
+      ext: "txt",
+      size: sample1.length,
+      readable: true,
+      parseNote: "가상 테스트 샘플 (텍스트 레이어 정상)",
+      textContent: sample1,
+      uploadedAt: new Date().toLocaleString("ko-KR")
+    });
+    this.state.selectedFileId = c.files[c.files.length - 1].id;
+    this.state.step3LeftTab = "viewer";
+    this.markDirty("가상 테스트 샘플 첨부");
+    this.render();
+  },
+
+  jumpToSource(sourceRef) {
+    const c = this.getCurrentCase();
+    const m = String(sourceRef || "").match(/^([^(]+)\s*\(L(\d+)/);
+    if (m) {
+      const fname = m[1].trim();
+      const lineNo = Number(m[2]);
+      const file = c.files.find(f => f.name === fname);
+      if (file) {
+        this.state.selectedFileId = file.id;
+        this.state.highlightLine = lineNo;
+        if (this.state.step === 3) {
+          this.state.step3LeftTab = "viewer";
+          this.renderStep3();
+        } else if (this.state.step === 4) {
+          this.renderStep4();
+        }
+        setTimeout(() => {
+          document.getElementById("srcLine_" + lineNo)?.scrollIntoView({ block: "center" });
+        }, 40);
+        return;
+      }
+    }
+    alert(`근거 위치 안내: ${sourceRef || "직접 입력 또는 위치 미확인"}`);
+  },
+
+  /* ---------------- STEP 4: 부족한 정보 보완 ---------------- */
+  renderStep4() {
+    const c = this.getCurrentCase();
+    const deduped = LegalEngines.deduplicateRequiredFields(c.selectedFormIds).filter(f => !f.computed);
+    const totalReq = deduped.filter(f => f.required).length;
+    const filledReq = deduped.filter(f => {
+      if (!f.required) return false;
+      const rec = c.fields[f.id];
+      return rec && rec.status !== "missing" && rec.status !== "conflict" && rec.value !== "" && rec.value !== null && (!Array.isArray(rec.value) || rec.value.length > 0);
+    }).length;
+    const pct = totalReq ? Math.round((filledReq / totalReq) * 100) : 100;
+
+    const selFile = c.files.find(f => f.id === this.state.selectedFileId) || c.files[0];
+
+    document.getElementById("leftHeader").innerHTML = `
+      <div>
+        <div class="pane-title">STEP 4. 원본 대조 및 추가 자료 재추출</div>
+        <div class="pane-sub">재추출은 빈칸만 보완하며 기존 확정값은 덮어쓰지 않습니다.</div>
+      </div>
+      <div style="display:flex;gap:5px;">
+        <button class="btn btn-sm" onclick="document.getElementById('step4File').click()">+ 추가파일</button>
+        <button class="btn btn-primary btn-sm" onclick="App.runExtraction(true)">↻ [재추출] 병합</button>
+        <input type="file" id="step4File" multiple style="display:none;" onchange="App.handleFiles(this.files)" />
+      </div>
+    `;
+    document.getElementById("leftBody").innerHTML = `
+      <div class="card" style="background:#f8fafc;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span>필수항목 참고 완료율: <strong>${filledReq} / ${totalReq} (${pct}%)</strong></span>
+          <span style="color:var(--text-muted);">※ 미완료 상태에서도 문서 생성 가능</span>
+        </div>
+      </div>
+      ${selFile && selFile.readable ? `
+        <div style="font-weight:700;font-size:12px;margin-bottom:5px;">원본 대조 뷰어: ${esc(selFile.name)}</div>
+        <div class="source-box">
+          ${selFile.textContent.split(/\r?\n/).map((ln, idx) => `<div class="source-line ${this.state.highlightLine === idx + 1 ? "hl" : ""}" id="srcLine_${idx+1}">${String(idx+1).padStart(3,"0")} | ${esc(ln)}</div>`).join("")}
+        </div>
+      ` : `<p style="color:var(--text-muted);">대조할 텍스트 원본이 없거나 선택되지 않았습니다. 오른쪽에서 직접 입력·보완할 수 있습니다.</p>`}
+    `;
+
+    const visibleFields = this.state.onlyMissingFilter
+      ? deduped.filter(f => {
+          const st = c.fields[f.id]?.status || "missing";
+          return st === "missing" || st === "conflict";
+        })
+      : deduped;
+
+    document.getElementById("rightHeader").innerHTML = `
+      <div>
+        <div class="pane-title">부족 정보 보완 및 충돌 해결</div>
+        <div class="pane-sub">실제 값이 없는 경우 [해당사항 없음] 또는 [0원]을 명시 선택하세요.</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <label style="font-size:12px;cursor:pointer;"><input type="checkbox" ${this.state.onlyMissingFilter ? "checked" : ""} onchange="App.state.onlyMissingFilter=this.checked;App.renderStep4();" /> 미확인·충돌만 보기</label>
+        <button class="btn btn-primary btn-sm" onclick="App.generateDocuments()">[문서 생성하기] ▶</button>
+      </div>
+    `;
+    document.getElementById("rightBody").innerHTML = this.renderFieldEditorTable(c, visibleFields, true);
+  },
+
+  renderFieldEditorTable(c, fieldList, allowQuickNa) {
+    if (fieldList.length === 0) return `<p style="color:var(--ok);font-weight:700;">표시할 미확인 항목이 없습니다.</p>`;
+    return fieldList.map(f => this.renderSingleFieldInputCard(c, f, allowQuickNa)).join("");
+  },
+
+  renderSingleFieldInputCard(c, f, allowQuickNa = true) {
+    const rec = c.fields[f.id];
+    const st = rec?.status || "missing";
+    const badgeMap = {
+      missing: ["st-missing", "미확인"],
+      extracted: ["st-extracted", "추출됨"],
+      manual: ["st-manual", "직접입력"],
+      verified: ["st-verified", "검증확정"],
+      conflict: ["st-conflict", "충돌후보"],
+      not_applicable: ["st-na", "해당없음"]
+    };
+    const [bCls, bTxt] = badgeMap[st] || ["st-missing", st];
+
+    let inputHtml = "";
+    if (f.type === "table") {
+      const arr = Array.isArray(rec?.value) ? rec.value : [];
+      inputHtml = `
+        <div style="font-size:12px;margin-top:6px;">
+          현재 등록 <strong>${arr.length}건</strong>
+          ${arr.map((row, idx) => `<div style="padding:4px 6px;background:#f8fafc;border:1px solid var(--border-light);margin-top:3px;border-radius:4px;">#${idx+1} ${esc(row.name || row.category || "")} — ${esc(row.cause || row.detail || "")} (${fmtWon(row.principal ?? row.amount ?? 0)})</div>`).join("")}
+          <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;">
+            ${f.id === "M09_CREDITORS_JSON" ? `<button class="btn btn-sm" onclick="App.promptAddCreditor()">+ 채권자 추가</button>` : ""}
+            ${f.id === "M11_ASSETS_JSON" ? `<button class="btn btn-sm" onclick="App.promptAddAsset()">+ 재산 추가</button>` : ""}
+            ${f.id === "M09_SECURED_JSON" ? `<button class="btn btn-sm" onclick="App.promptAddSecured()">+ 별제권 채권 추가</button>` : ""}
+          </div>
+        </div>`;
+    } else {
+      const curVal = (rec && st !== "missing" && st !== "not_applicable") ? rec.value : "";
+      const inputType = f.type === "number" ? "number" : (f.type === "date" ? "date" : "text");
+      inputHtml = `
+        <div style="display:flex;gap:6px;margin-top:6px;align-items:center;">
+          <input type="${inputType}" id="inp_${f.id}" value="${esc(curVal)}" placeholder="${st === "missing" ? "미확인 (빈칸 유지 시 [[알 수 없음]] 출력)" : ""}"
+            onchange="App.setFieldValue('${f.id}', this.type==='number' && this.value!=='' ? Number(this.value) : this.value, 'manual', '직접 입력')" />
+          ${allowQuickNa && f.type === "number" ? `<button class="btn btn-sm" onclick="App.setFieldValue('${f.id}', 0, 'verified', '실제 0원 확인')">0원 확정</button>` : ""}
+          ${allowQuickNa ? `<button class="btn btn-sm" onclick="App.setFieldValue('${f.id}', '해당사항 없음', 'not_applicable', '해당없음 지정')">해당없음</button>` : ""}
+        </div>`;
+    }
+
+    const conflictHtml = (st === "conflict" && Array.isArray(rec?.candidates)) ? `
+      <div style="margin-top:6px;padding:6px;background:var(--danger-bg);border:1px solid var(--danger-border);border-radius:4px;">
+        <div class="red-text" style="font-size:11.5px;margin-bottom:4px;">값 충돌 발생 — 사용할 값을 선택하세요:</div>
+        ${rec.candidates.map((cand, i) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-top:3px;">
+            <span>후보 ${i+1}: <strong>${esc(JSON.stringify(cand.value))}</strong> (${esc(cand.sourceRef)})</span>
+            <button class="btn btn-sm btn-primary" onclick='App.resolveConflict("${f.id}", ${JSON.stringify(cand.value)}, ${JSON.stringify(cand.sourceRef)})'>이 값 확정</button>
+          </div>
+        `).join("")}
+      </div>` : "";
+
+    return `<div class="card" id="card_${f.id}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div>
+          <strong>${esc(f.label)}</strong> ${f.required ? `<span class="red-text">*</span>` : ""}
+          <span style="font-size:11px;color:var(--text-muted);">(${esc(f.id)})</span>
+        </div>
+        <span class="badge ${bCls}">${bTxt}</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:2px;cursor:pointer;" onclick="App.jumpToSource('${esc(rec?.sourceRefs?.[0] || "")}')">
+        출처: ${rec?.sourceRefs?.length ? esc(rec.sourceRefs.join(" / ")) : "미확인"} · 권장증빙: ${esc(f.evidence)}
+      </div>
+      ${inputHtml}
+      ${conflictHtml}
+    </div>`;
+  },
+
+  promptAddCreditor() {
+    const name = prompt("채권자 정식명칭을 입력하세요:");
+    if (!name) return;
+    const cause = prompt("채권의 발생원인(차용일자·최초원금 등)을 입력하세요:", "2024.01.01 신용대출");
+    const principal = Number(prompt("현재 원금 잔액(원)을 숫자로 입력하세요:", "0") || 0);
+    const interest = Number(prompt("현재 이자·지연손해금(원)을 숫자로 입력하세요:", "0") || 0);
+    const address = prompt("채권자 주소를 입력하세요:", "");
+    const c = this.getCurrentCase();
+    const arr = Array.isArray(c.fields["M09_CREDITORS_JSON"]?.value) ? [...c.fields["M09_CREDITORS_JSON"].value] : [];
+    arr.push({ no: String(arr.length + 1), name, cause, principal, interest, address, sourceRef: "직접 입력" });
+    this.setFieldValue("M09_CREDITORS_JSON", arr, "manual", "직접 입력");
+  },
+
+  promptAddAsset() {
+    const category = prompt("재산 종류(현금/예금/보험/자동차/임차보증금/부동산/퇴직금 등):", "예금");
+    if (!category) return;
+    const detail = prompt("상세 내역(금융기관·계좌번호·소재지 등):", "");
+    const amount = Number(prompt("금액 또는 시가(원):", "0") || 0);
+    const seized = prompt("압류·가압류 유무 (유/무):", "무") || "무";
+    const c = this.getCurrentCase();
+    const arr = Array.isArray(c.fields["M11_ASSETS_JSON"]?.value) ? [...c.fields["M11_ASSETS_JSON"].value] : [];
+    arr.push({ category, detail, amount, seized, sourceRef: "직접 입력" });
+    this.setFieldValue("M11_ASSETS_JSON", arr, "manual", "직접 입력");
+  },
+
+  promptAddSecured() {
+    const name = prompt("별제권부 채권자명:", "");
+    if (!name) return;
+    const collateral = prompt("담보목적물(소재지·면적 등):", "");
+    const principal = Number(prompt("채권현재액(원금):", "0") || 0);
+    const interest = Number(prompt("채권현재액(이자):", "0") || 0);
+    const maxClaim = Number(prompt("채권최고액:", String(principal)) || principal);
+    const marketValue = Number(prompt("담보목적물 환가예상액(시가):", "0") || 0);
+    const seniorMax = Number(prompt("선순위 담보권 채권최고액 합계:", "0") || 0);
+    const c = this.getCurrentCase();
+    const arr = Array.isArray(c.fields["M09_SECURED_JSON"]?.value) ? [...c.fields["M09_SECURED_JSON"].value] : [];
+    arr.push({ no: String(arr.length + 1), name, collateral, principal, interest, maxClaim, marketValue, seniorMax });
+    this.setFieldValue("M09_SECURED_JSON", arr, "manual", "직접 입력");
+  },
+
+  /* ---------------- STEP 5: 문서 생성하기 (좌우 전환 + 빨간 검토사항) ---------------- */
+  renderStep5() {
+    const c = this.getCurrentCase();
+    if (c.generatedSnapshots.length === 0) {
+      this.generateDocuments();
+      return;
+    }
+    const snap = c.generatedSnapshots[0];
+    const calc = LegalEngines.computeDerived(c);
+    const liveIssues = LegalEngines.validateCase(c, c.selectedFormIds, calc);
+    const deduped = LegalEngines.deduplicateRequiredFields(c.selectedFormIds);
+
+    // Left Pane: 정리된 사용 데이터 (직전 오른쪽 패널 이동) + 원본자료 탭
+    document.getElementById("leftHeader").innerHTML = `
+      <div>
+        <div class="pane-title">문서 생성에 사용된 사건 데이터 (${esc(snap.snapshotId)})</div>
+        <div class="pane-sub">왼쪽 값을 수정하면 즉시 재생성할 수 있으며 종전 스냅샷은 보존됩니다.</div>
+      </div>
+      <div class="tab-bar" style="margin-bottom:0;">
+        <button class="tab-btn ${this.state.step5LeftTab === "data" ? "active" : ""}" onclick="App.state.step5LeftTab='data';App.renderStep5();">정리 데이터</button>
+        <button class="tab-btn ${this.state.step5LeftTab === "files" ? "active" : ""}" onclick="App.state.step5LeftTab='files';App.renderStep5();">원본자료 (${c.files.length})</button>
+      </div>
+    `;
+
+    if (this.state.step5LeftTab === "data") {
+      document.getElementById("leftBody").innerHTML = `
+        <div class="card" style="background:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:700;">자동 산출 요약 (편람 계산엔진)</span>
+            <button class="btn btn-primary btn-sm" onclick="App.generateDocuments()">↻ 수정 반영 재생성</button>
+          </div>
+          <div style="font-size:12px;margin-top:6px;line-height:1.6;">
+            · 월 평균 수입: <strong>${fmtWon(calc.monthlyAvgIncome)}</strong> | 인정 생계비: <strong>${fmtWon(calc.recognizedLiving)}</strong><br/>
+            · 월 평균 가용소득: <strong>${fmtWon(calc.monthlyDisposable)}</strong> | 총 변제예정액: <strong>${fmtWon(calc.sumTotalSched)}</strong><br/>
+            · 청산가치: <strong>${fmtWon(calc.liquidationValue)}</strong> | 변제율(원금대비): <strong>${calc.repayRatePct !== null ? calc.repayRatePct + "%" : "미확인"}</strong>
+          </div>
+        </div>
+        ${deduped.filter(f => !f.computed).map(f => this.renderSingleFieldInputCard(c, f, true)).join("")}
+      `;
+    } else {
+      const selFile = c.files[0];
+      document.getElementById("leftBody").innerHTML = c.files.length === 0
+        ? `<p style="color:var(--text-muted);">첨부된 원본 파일이 없습니다.</p>`
+        : c.files.map(f => `<div class="card"><strong>${esc(f.name)}</strong><div style="font-size:11.5px;color:var(--text-muted);">${esc(f.parseNote)}</div>${f.readable ? `<pre class="source-box" style="margin-top:6px;">${esc(f.textContent)}</pre>` : ""}</div>`).join("");
+    }
+
+    // Right Pane: A4 Document Viewer + Red Review Panel
+    const activeFid = this.state.activeDocTabId || snap.formIds[0];
+    const hasMissing = liveIssues.length > 0;
+
+    document.getElementById("rightHeader").innerHTML = `
+      <div>
+        <div class="pane-title">
+          생성 문서 A4 뷰어
+          <span class="badge ${hasMissing ? "st-missing" : "st-verified"}" style="margin-left:6px;">
+            ${hasMissing ? "검토 필요 초안" : "초안 입력 완료 (전문가 최종검토 필요)"}
+          </span>
+          ${snap.needsRegen ? `<span class="badge st-review" style="margin-left:4px;">값 변경됨 · 재생성 필요</span>` : ""}
+        </div>
+        <div class="pane-sub">미확인 항목은 출력물에도 빨간색 [[알 수 없음]]으로 유지됩니다.</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="App.state.zoomPct=Math.max(60,App.state.zoomPct-10);App.renderStep5();">-</button>
+        <span style="font-size:12px;align-self:center;">${this.state.zoomPct}%</span>
+        <button class="btn btn-sm" onclick="App.state.zoomPct=Math.min(130,App.state.zoomPct+10);App.renderStep5();">+</button>
+        <button class="btn btn-sm" onclick="window.print()">인쇄 / PDF 저장</button>
+        <button class="btn btn-sm" onclick="App.downloadActiveHtml()">HTML 저장</button>
+        <button class="btn btn-sm" onclick="App.downloadActiveDocxCompat()">Word(.doc) 저장</button>
+      </div>
+    `;
+
+    document.getElementById("rightBody").innerHTML = `
+      <div class="tab-bar no-print">
+        ${snap.formIds.map(fid => {
+          const f = FORM_REGISTRY.find(x => x.id === fid);
+          return `<button class="tab-btn ${activeFid === fid ? "active" : ""}" onclick="App.state.activeDocTabId='${fid}';App.renderStep5();">${esc(f.code)} ${esc(f.name.slice(0, 14))}</button>`;
+        }).join("")}
+      </div>
+      <div class="a4-viewport">
+        <div style="transform:scale(${this.state.zoomPct / 100});transform-origin:top center;">
+          ${snap.htmlByForm[activeFid] || DocumentRenderer.renderForm(activeFid, c, calc)}
+        </div>
+      </div>
+      <div class="review-panel">
+        <div class="review-panel-title">
+          <span>[수정 및 재검토 사항 — 총 ${liveIssues.length}건] (인쇄물에는 미포함)</span>
+          <span style="font-size:11.5px;">항목 클릭 시 왼쪽 입력란으로 이동</span>
+        </div>
+        ${liveIssues.length === 0
+          ? `<div style="color:var(--ok);font-weight:700;font-size:12.5px;">필수 입력 누락이 없습니다. 법원 제출 전 법령 최신성 및 증빙 원본을 최종 확인하십시오.</div>`
+          : liveIssues.map((iss, idx) => `
+              <div class="review-item" onclick="if('${iss.fieldId || ""}'){document.getElementById('card_${iss.fieldId}')?.scrollIntoView({behavior:'smooth',block:'center'});}">
+                <strong>${idx + 1}. [${esc(iss.label)}]</strong> ${esc(iss.reason)}<br/>
+                <span style="font-size:11px;">영향 서류: ${esc(iss.docs)} | 근거: ${esc(iss.source)}</span>
+              </div>
+            `).join("")
+        }
+      </div>
+    `;
+  },
+
+  /* ---------------- OTHER SIDEBAR MENUS ---------------- */
+  renderCasesMenu() {
+    const c = this.getCurrentCase();
+    document.getElementById("leftHeader").innerHTML = `<div class="pane-title">사건관리 목록 (${this.state.cases.length}건)</div>
+      <div style="display:flex;gap:5px;">
+        <button class="btn btn-primary btn-sm" onclick="App.createAndSwitchCase('개인회생')">+ 신규 회생사건</button>
+        <button class="btn btn-navy btn-sm" onclick="App.createAndSwitchCase('개인파산')">+ 신규 파산사건</button>
+      </div>`;
+    document.getElementById("leftBody").innerHTML = this.state.cases.map(item => `
+      <div class="card ${item.internalId === c.internalId ? "card-selected" : ""}" style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="cursor:pointer;flex:1;" onclick="App.switchCase('${item.internalId}')">
+          <div><strong>${esc(item.title)}</strong> <span class="badge ${item.procedure === "개인회생" ? "st-extracted" : "st-review"}">${item.procedure}</span></div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">내부ID: ${item.internalId} · 법원사건번호: ${esc(item.fields["M01_CASE_NO"]?.value || "신청 전")}</div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="App.removeCase('${item.internalId}')">삭제</button>
+      </div>
+    `).join("");
+
+    document.getElementById("rightHeader").innerHTML = `<div class="pane-title">선택 사건 상세 및 백업·복원</div>`;
+    document.getElementById("rightBody").innerHTML = `
+      <div class="card">
+        <div style="margin-bottom:8px;"><label>내부 관리 사건명</label><input type="text" value="${esc(c.title)}" onchange="App.getCurrentCase().title=this.value;App.markDirty('사건명 변경');App.render();" /></div>
+        <div style="margin-bottom:8px;"><label>법원 사건번호 (신청 전 공란 가능)</label><input type="text" value="${esc(c.fields["M01_CASE_NO"]?.value || "")}" placeholder="예: 2026개회12345" onchange="App.setFieldValue('M01_CASE_NO', this.value, 'manual', '사건관리 입력')" /></div>
+        <div style="display:flex;gap:6px;margin-top:10px;">
+          <button class="btn btn-sm" onclick="App.exportBackupJson()">JSON 사건 백업 다운로드</button>
+          <button class="btn btn-sm" onclick="document.getElementById('impJson').click()">JSON 백업 복원</button>
+          <input type="file" id="impJson" accept=".json" style="display:none;" onchange="App.importBackupJson(this.files[0])" />
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px;">사건 변경 이력 (최근 20건)</div>
+        ${c.history.slice(0, 20).map(h => `<div style="font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border-light);">${esc(h.at)} — ${esc(h.action)}</div>`).join("")}
+      </div>
+    `;
+  },
+
+  async createAndSwitchCase(proc) {
+    const title = prompt(`신규 ${proc} 사건명을 입력하세요:`, `신규 ${proc} 사건 (${this.state.cases.length + 1})`);
+    if (!title) return;
+    const obj = this.createNewCaseObject(title, proc);
+    this.state.cases.unshift(obj);
+    await StorageEngine.saveCase(obj);
+    await this.switchCase(obj.internalId);
+  },
+
+  async removeCase(id) {
+    if (this.state.cases.length <= 1) { alert("최소 1개의 사건은 유지해야 합니다."); return; }
+    if (!confirm("이 사건의 모든 데이터와 첨부파일을 영구 삭제하시겠습니까?")) return;
+    await StorageEngine.deleteCase(id);
+    this.state.cases = this.state.cases.filter(c => c.internalId !== id);
+    if (this.state.activeCaseId === id) this.state.activeCaseId = this.state.cases[0].internalId;
+    this.render();
+  },
+
+  renderProfileMenu() {
+    const c = this.getCurrentCase();
+    const allFields = Object.values(FIELD_DICTIONARY).filter(f => !f.computed);
+    document.getElementById("leftHeader").innerHTML = `<div class="pane-title">공통 사건 기초데이터 (M01~M20)</div>`;
+    document.getElementById("leftBody").innerHTML = allFields.slice(0, Math.ceil(allFields.length / 2)).map(f => this.renderSingleFieldInputCard(c, f, true)).join("");
+    document.getElementById("rightHeader").innerHTML = `<div class="pane-title">재산·채권·변제·파산 기초데이터</div>`;
+    document.getElementById("rightBody").innerHTML = allFields.slice(Math.ceil(allFields.length / 2)).map(f => this.renderSingleFieldInputCard(c, f, true)).join("");
+  },
+
+  renderLibraryMenu() {
+    const c = this.getCurrentCase();
+    document.getElementById("leftHeader").innerHTML = `<div class="pane-title">전체 양식 등록부 (${FORM_REGISTRY.length}종)</div>`;
+    document.getElementById("leftBody").innerHTML = `
+      <table class="grid-table">
+        <thead><tr><th>ID/번호</th><th>양식명</th><th>절차/주체</th><th>원문 출처</th><th>상태</th></tr></thead>
+        <tbody>
+          ${FORM_REGISTRY.map(f => `<tr>
+            <td><strong>${esc(f.code)}</strong></td>
+            <td>${esc(f.name)}</td>
+            <td>${esc(f.proc)}<br/><span style="font-size:11px;color:var(--text-muted);">${esc(f.author)}</span></td>
+            <td style="font-size:11.5px;">${esc(f.sourceRef)}</td>
+            <td><span class="badge ${f.status === "implemented" ? "st-manual" : "st-unavail"}">${f.status === "implemented" ? "구현완료" : "원본확보필요"}</span></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    `;
+    document.getElementById("rightHeader").innerHTML = `<div class="pane-title">현재 사건 생성 스냅샷 이력 (${c.generatedSnapshots.length}건)</div>`;
+    document.getElementById("rightBody").innerHTML = c.generatedSnapshots.length === 0
+      ? `<p style="color:var(--text-muted);">아직 생성된 문서가 없습니다. [문서만들기]에서 생성하세요.</p>`
+      : c.generatedSnapshots.map((s, idx) => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;">
+            <strong>${esc(s.snapshotId)} (${esc(s.createdAt)})</strong>
+            <span class="badge ${s.submitted ? "st-verified" : "st-review"}">${s.submitted ? "법원제출완료 표기됨" : "미제출 초안"}</span>
+          </div>
+          <div style="font-size:12px;margin-top:4px;">포함 서류: ${s.formIds.join(", ")} · 검토사항 ${s.issues.length}건</div>
+          <div style="margin-top:6px;display:flex;gap:5px;">
+            <button class="btn btn-sm" onclick="App.getCurrentCase().generatedSnapshots[${idx}].submitted=!App.getCurrentCase().generatedSnapshots[${idx}].submitted;App.markDirty('제출상태 변경');App.render();">제출상태 토글</button>
+          </div>
+        </div>`).join("");
+  },
+
+  renderFilesMenu() {
+    this.state.step3LeftTab = "files";
+    this.renderStep3();
+  },
+
+  renderConsultMenu() {
+    const c = this.getCurrentCase();
+    document.getElementById("leftHeader").innerHTML = `<div class="pane-title">상담내역 기록</div>`;
+    document.getElementById("leftBody").innerHTML = `
+      <div class="card">
+        <div style="margin-bottom:6px;"><label>상담일자</label><input type="date" id="cDate" value="${new Date().toISOString().slice(0,10)}" /></div>
+        <div style="margin-bottom:6px;"><label>담당자</label><input type="text" id="cStaff" placeholder="예: 담당 법무사 / 사무장" /></div>
+        <div style="margin-bottom:6px;"><label>상담 내용</label><textarea id="cBody" rows="4" placeholder="채무경위, 누락채권, 보정사항 등 기록"></textarea></div>
+        <div style="margin-bottom:8px;"><label>추가 확인사항</label><input type="text" id="cTodo" placeholder="예: 배우자 재산세과세증명서 징구 필요" /></div>
+        <button class="btn btn-primary btn-sm" onclick="App.addConsult()">상담내역 추가</button>
+      </div>
+    `;
+    document.getElementById("rightHeader").innerHTML = `<div class="pane-title">사건별 상담 이력 (${c.consultations.length}건)</div>`;
+    document.getElementById("rightBody").innerHTML = c.consultations.length === 0
+      ? `<p style="color:var(--text-muted);">기록된 상담내역이 없습니다.</p>`
+      : c.consultations.map(item => `
+        <div class="card">
+          <div><strong>${esc(item.date)}</strong> · 담당: ${esc(item.staff || "미기재")}</div>
+          <p style="margin:6px 0;white-space:pre-wrap;">${esc(item.body)}</p>
+          ${item.todo ? `<div class="red-text" style="font-size:12px;">추가 확인사항: ${esc(item.todo)}</div>` : ""}
+        </div>`).join("");
+  },
+
+  addConsult() {
+    const c = this.getCurrentCase();
+    const date = document.getElementById("cDate").value;
+    const staff = document.getElementById("cStaff").value;
+    const body = document.getElementById("cBody").value.trim();
+    const todo = document.getElementById("cTodo").value.trim();
+    if (!body) { alert("상담 내용을 입력하세요."); return; }
+    c.consultations.unshift({ date, staff, body, todo });
+    this.markDirty("상담내역 추가");
+    this.renderConsultMenu();
+  },
+
+  renderSettingsMenu() {
+    document.getElementById("leftHeader").innerHTML = `<div class="pane-title">법령 기준 및 계산 파라미터 (수정 가능)</div>`;
+    document.getElementById("leftBody").innerHTML = `
+      <div class="card">
+        <div class="red-text" style="margin-bottom:8px;">${esc(LEGAL_RULES.disclaimerNotice)}</div>
+        ${[1,2,3,4,5,6].map(sz => `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span>${sz}인 가구 기준 중위소득 60% (원)</span>
+            <input type="number" style="width:160px;" value="${LEGAL_RULES.medianIncome60ByFamilySize[sz]}"
+              onchange="LEGAL_RULES.medianIncome60ByFamilySize[${sz}]=Number(this.value);App.render();" />
+          </div>
+        `).join("")}
+      </div>
+    `;
+    document.getElementById("rightHeader").innerHTML = `<div class="pane-title">개인정보 보안 및 로컬 저장소 안내</div>`;
+    document.getElementById("rightBody").innerHTML = `
+      <div class="card" style="line-height:1.65;">
+        <p><strong>1. 네트워크 독립성:</strong> 본 애플리케이션은 외부 서버나 외부 AI API로 개인정보·금융정보를 전송하지 않는 로컬 전용 HTML 앱입니다.</p>
+        <p><strong>2. 저장소 특성 안내:</strong> 브라우저의 IndexedDB는 평문 로컬 저장소이므로 공용 PC에서는 사용 후 [사건관리 → 삭제]로 파기하고, 실사건 운용 시 OS 디스크 암호화(BitLocker/FileVault) 및 접근통제를 적용하십시오.</p>
+        <p><strong>3. 전자소송 직접 연동:</strong> 대한민국 법원 전자소송(ecfs.scourt.go.kr) 및 파산관재인 e-Form 시스템에 자동 접수하는 기능은 포함되어 있지 않으며, 출력된 서류를 검토 후 직접 제출해야 합니다.</p>
+      </div>
+    `;
+  },
+
+  initSplitter() {
+    const splitter = document.getElementById("paneSplitter");
+    const leftPane = document.getElementById("leftPane");
+    const container = document.getElementById("spreadContainer");
+    let dragging = false;
+    splitter.addEventListener("mousedown", () => { dragging = true; document.body.style.cursor = "col-resize"; });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const rect = container.getBoundingClientRect();
+      const pct = Math.min(75, Math.max(25, ((e.clientX - rect.left) / rect.width) * 100));
+      leftPane.style.width = pct + "%";
+    });
+    window.addEventListener("mouseup", () => { dragging = false; document.body.style.cursor = ""; });
+  }
+};
+
+window.addEventListener("DOMContentLoaded", () => App.init());
+</script>
+</body>
+</html>
